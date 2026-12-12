@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering Control Systems: Interactive 3D Book</title>
+<meta name="claude:search" content="An interactive 3D flip book for an Engineering Control Systems course. Covers block diagrams, signal flow graphs, modelling, performance, stability, compensation, analogue computing and servo systems, with live simulations and quick checks.">
+<style>
+:root{--bg:#e9e4da;--ink:#22252b;--paper:#fdfaf2;--acc:#0f6b66;--warm:#b4521e;--line:#d8d0bd;--ui:#22252b}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--ui:#e8e6e0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ui);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;overflow-x:hidden;padding:8px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+#stage{perspective:2000px;touch-action:pan-y}
+#book{position:relative;width:var(--w);height:var(--h);transform-style:preserve-3d;transition:width .5s}
+.leaf{position:absolute;top:0;right:0;width:var(--pw);height:var(--h);transform-origin:left center;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.1,.2,1),opacity .7s,visibility .7s}
+.face{position:absolute;inset:0;background:var(--paper);color:var(--ink);border-radius:2px 10px 10px 2px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:inset 18px 0 24px -20px #0007,0 0 0 1px var(--line)}
+.back{transform:rotateY(180deg);border-radius:10px 2px 2px 10px;box-shadow:inset -18px 0 24px -20px #0007,0 0 0 1px var(--line)}
+.pg{height:100%;position:relative}
+.in{height:100%;overflow-y:auto;padding:16px 16px 30px;overscroll-behavior:contain}
+.num{position:absolute;bottom:4px;right:12px;font-size:11px;color:#8a8373;background:var(--paper);padding:0 4px}
+.pg:has(.num) .in{height:calc(100% - 22px);padding-bottom:8px}
+.wm{position:absolute;bottom:5px;left:0;right:0;text-align:center;font:italic 11.5px Georgia,serif;letter-spacing:.08em;color:#22252b;opacity:.32;pointer-events:none;user-select:none}
+.tag{font-size:11px;letter-spacing:.04em;color:var(--warm);font-weight:700;text-transform:uppercase}
+.cover{background:linear-gradient(135deg,#123c4a,#0f6b66);color:#f6f1e4;box-shadow:inset 12px 0 0 #0004,8px 10px 0 -2px #cfc7b3,12px 18px 30px #0006}
+.cover .pg{background:none}.cover .in{display:flex;flex-direction:column;justify-content:center;text-align:center}
+.cover button{color:#fff;border-color:#f6f1e4;margin-top:12px}.cover .tag{color:#ffd9a8}
+h1{font:700 28px/1.15 Georgia,serif;margin:8px 0}
+h2{font:700 18px/1.25 Georgia,serif;margin:2px 0 8px;color:var(--acc)}
+h3{font-size:14px;margin:12px 0 4px}
+p{margin:0 0 8px}ul,ol{margin:0 0 8px;padding-left:18px}li{margin-bottom:4px}
+.box{border-left:3px solid var(--warm);background:#b4521e14;padding:7px 9px;margin:8px 0;border-radius:0 6px 6px 0}
+.out{background:#0f6b6612;border-radius:6px;padding:7px 9px;margin:6px 0;font-variant-numeric:tabular-nums;min-height:2em}
+.eq{font:italic 14px Georgia,serif;text-align:center;margin:6px 0}
+svg{width:100%;height:auto;display:block;margin:4px 0}
+svg rect{fill:#0f6b6618;stroke:var(--acc);stroke-width:1.5}
+svg .w{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg text{font:11px system-ui;fill:var(--ink);text-anchor:middle}
+svg .hot{cursor:pointer}svg .sel rect,svg .sel circle{fill:#b4521e55;stroke:var(--warm)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}td,th{border:1px solid var(--line);padding:4px;text-align:left;vertical-align:top}
+button,select{font:inherit;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:8px;padding:5px 10px;cursor:pointer}
+button.on{background:var(--acc);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.opt{display:block;width:100%;text-align:left;margin:4px 0;color:var(--ink)}
+.opt.ok{background:#2e7d32;border-color:#2e7d32;color:#fff}.opt.no{background:#b3261e;border-color:#b3261e;color:#fff}
+canvas{width:100%;height:auto;display:block;margin:4px 0}
+.sl{display:block;font-size:12.5px;margin:3px 0}.sl input{width:100%;margin:2px 0;accent-color:var(--acc)}
+.num-in{width:44px;font:inherit;padding:3px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+nav{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap;justify-content:center}
+nav button,nav select{color:var(--ui);border-color:currentColor}nav button:disabled{opacity:.3}
+nav select{max-width:170px;background:var(--bg)}
+</style></head><body>
+<div id="stage"><div id="book"></div></div>
+<nav><button id="prev" aria-label="Previous page">‹ Back</button><select id="jump" aria-label="Jump to section"></select><button id="next" aria-label="Next page">Next ›</button></nav>
+<script>
+const PAGES=[],SECTIONS=[];
+function P(html,init){PAGES.push({html,init})}
+function SEC(name){SECTIONS.push([name,PAGES.length])}
+const $=(r,s)=>r.querySelector(s),$$=(r,s)=>[...r.querySelectorAll(s)];
+const C={a:"#0f6b66",b:"#b4521e",c:"#5b4fc4",d:"#777",ink:"#22252b"};
+const f=(v,d=2)=>!isFinite(v)?"∞":(Math.abs(v)<5e-7?0:v).toFixed(d);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const range=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
+const H=(tag,title)=>`<div class="tag">${tag}</div><h2>${title}</h2>`;
+const Q=(q,o,a,why)=>`<div class="q" data-a="${a}" data-w="${why}"><h3>Quick check: ${q}</h3>${o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join("")}<p class="fb" aria-live="polite"></p></div>`;
+
+// Sliders: defs = [key,label,min,max,step,value,unit]. Returns a live values object.
+function sliders(root,sel,defs,cb){
+  const box=$(root,sel),v={};
+  defs.forEach(([k,label,min,max,step,val,unit=""])=>{
+    const l=document.createElement("label");l.className="sl";
+    l.innerHTML=`${label}: <b></b> ${unit}<input type="range" min="${min}" max="${max}" step="${step}" value="${val}">`;
+    const i=$(l,"input"),b=$(l,"b"),dec=(String(step).split(".")[1]||"").length;
+    v[k]=val;b.textContent=val.toFixed(dec);
+    i.oninput=()=>{v[k]=+i.value;b.textContent=v[k].toFixed(dec);cb&&cb(v)};
+    v["set_"+k]=x=>{i.value=x;v[k]=+i.value;b.textContent=v[k].toFixed(dec)};
+    box.append(l);
+  });
+  return v;
+}
+function seg(root,sel,names,cb,first=0){
+  const box=$(root,sel);box.classList.add("seg");
+  names.forEach((n,i)=>{const b=document.createElement("button");b.innerHTML=n;if(i===first)b.classList.add("on");
+    b.onclick=()=>{$$(box,"button").forEach(x=>x.classList.toggle("on",x===b));cb(i)};box.append(b)});
+}
+
+// Canvas plot. series: {x,y,c,w,dash}; marks: {x,y,t:'x'|'o'|'dot',c}
+function plot(cv,series,o={}){
+  const g=cv.getContext("2d"),W=cv.width,Hh=cv.height,L=64,R=14,T=o.title?34:14,B=o.xl?54:36;
+  const tx=o.logx?Math.log10:x=>x;
+  let xs=o.x,ys=o.y;
+  if(!xs){const a=series.flatMap(s=>s.x);xs=[Math.min(...a),Math.max(...a)]}
+  if(!ys){const a=series.flatMap(s=>s.y).filter(isFinite);let lo=Math.min(0,...a),hi=Math.max(1,...a);const p=(hi-lo)*.08;ys=[lo<0?lo-p:0,hi+p]}
+  const X=x=>L+(tx(x)-tx(xs[0]))/(tx(xs[1])-tx(xs[0]))*(W-L-R),Y=y=>Hh-B-(y-ys[0])/(ys[1]-ys[0])*(Hh-T-B);
+  g.clearRect(0,0,W,Hh);g.font="21px system-ui";g.lineWidth=1;
+  const nice=(a,b,n)=>{const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*m>=r)*m,o=[];for(let v=Math.ceil(a/s)*s;v<=b+s*1e-6;v+=s)o.push(+v.toFixed(8));return o};
+  const xt=o.logx?range(Math.ceil(tx(xs[0])),Math.floor(tx(xs[1])),Math.floor(tx(xs[1]))-Math.ceil(tx(xs[0]))).map(e=>10**e):nice(xs[0],xs[1],6);
+  g.strokeStyle="#e2dccb";g.fillStyle="#6b665a";g.textAlign="center";
+  xt.forEach(v=>{g.beginPath();g.moveTo(X(v),T);g.lineTo(X(v),Hh-B);g.stroke();g.fillText(+v.toPrecision(3),X(v),Hh-B+24)});
+  g.textAlign="right";
+  nice(ys[0],ys[1],5).forEach(v=>{g.beginPath();g.moveTo(L,Y(v));g.lineTo(W-R,Y(v));g.stroke();g.fillText(+v.toPrecision(3),L-8,Y(v)+7)});
+  g.strokeStyle="#aaa38f";
+  if(ys[0]<0&&ys[1]>0){g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-R,Y(0));g.stroke()}
+  if(!o.logx&&xs[0]<0&&xs[1]>0){g.beginPath();g.moveTo(X(0),T);g.lineTo(X(0),Hh-B);g.stroke()}
+  g.textAlign="center";if(o.xl)g.fillText(o.xl,(L+W-R)/2,Hh-6);
+  if(o.title){g.textAlign="left";g.fillText(o.title,L,24)}
+  g.save();g.beginPath();g.rect(L-8,T-8,W-L-R+16,Hh-T-B+16);g.clip();
+  series.forEach(s=>{g.strokeStyle=s.c||C.a;g.lineWidth=s.w||4;g.setLineDash(s.dash?[10,8]:[]);g.beginPath();
+    s.x.forEach((x,i)=>{const y=clamp(s.y[i],ys[0]-1e3*(ys[1]-ys[0]),ys[1]+1e3*(ys[1]-ys[0]));i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y))});g.stroke()});
+  g.setLineDash([]);
+  (o.marks||[]).forEach(m=>{const x=X(m.x),y=Y(m.y);g.strokeStyle=g.fillStyle=m.c||C.b;g.lineWidth=4;g.beginPath();
+    if(m.t==="x"){g.moveTo(x-9,y-9);g.lineTo(x+9,y+9);g.moveTo(x+9,y-9);g.lineTo(x-9,y+9);g.stroke()}
+    else{g.arc(x,y,m.t==="o"?9:7,0,7);m.t==="o"?g.stroke():g.fill()}});
+  g.restore();
+  cv._inv=(px,py)=>[xs[0]+(px-L)/(W-L-R)*(xs[1]-xs[0]),ys[0]+(Hh-B-py)/(Hh-T-B)*(ys[1]-ys[0])];
+}
+
+// Polynomials: coefficient arrays, highest power first.
+const pmul=(a,b)=>{const r=Array(a.length+b.length-1).fill(0);a.forEach((x,i)=>b.forEach((y,j)=>r[i+j]+=x*y));return r};
+const padd=(a,b)=>{const n=Math.max(a.length,b.length),p=x=>Array(n-x.length).fill(0).concat(x),A=p(a),B=p(b);return A.map((x,i)=>x+B[i])};
+const cx={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],
+  div:(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]}};
+const pval=(p,s)=>p.reduce((r,c)=>cx.add(cx.mul(r,s),[c,0]),[0,0]);
+function roots(p){ // Durand-Kerner
+  p=p.slice();while(p.length&&Math.abs(p[0])<1e-12)p.shift();
+  const zeros=[];while(p.length>1&&Math.abs(p[p.length-1])<1e-12){p.pop();zeros.push([0,0])}
+  const n=p.length-1;if(n<1)return zeros;
+  const a=p.map(c=>c/p[0]),rad=1+Math.max(...a.slice(1).map(Math.abs));
+  let z=Array.from({length:n},(_,i)=>[rad*.7*Math.cos(2*Math.PI*i/n+.4),rad*.7*Math.sin(2*Math.PI*i/n+.4)]);
+  for(let it=0;it<400;it++){let mv=0;z=z.map((r,i)=>{let d=[1,0];z.forEach((q,j)=>{if(i!==j)d=cx.mul(d,cx.sub(r,q))});const st=cx.div(pval(a,r),d);mv=Math.max(mv,Math.hypot(...st));return cx.sub(r,st)});if(mv<1e-10)break}
+  return z.concat(zeros);
+}
+// Time response of num/den to input u(t), by RK4 on the controllable canonical form.
+function lsim(num,den,u,T,n=300){
+  const a=den.map(c=>c/den[0]),N=a.length-1,b=Array(N+1-num.length).fill(0).concat(num).map(c=>c/den[0]),D=b[0];
+  const Cc=a.slice(1).map((ai,i)=>b[i+1]-ai*D);
+  const big=Math.max(1,...roots(den).map(r=>Math.hypot(...r))),sub=Math.min(400,Math.max(1,Math.ceil(T/n*big/.4))),h=T/n/sub;
+  const d=(x,t)=>{const r=Array(N);let s=u(t);for(let i=0;i<N;i++)s-=a[i+1]*x[i];for(let i=N-1;i>0;i--)r[i]=x[i-1];if(N)r[0]=s;return r};
+  const ad=(x,k,s)=>x.map((v,i)=>v+s*k[i]);
+  let x=Array(N).fill(0),t=0;const ts=[],ys=[];
+  for(let i=0;i<=n;i++){
+    ts.push(t);ys.push(Cc.reduce((s,c,j)=>s+c*x[j],D*u(t)));
+    for(let k=0;k<sub;k++){const k1=d(x,t),k2=d(ad(x,k1,h/2),t+h/2),k3=d(ad(x,k2,h/2),t+h/2),k4=d(ad(x,k3,h),t+h);x=x.map((v,j)=>v+h/6*(k1[j]+2*k2[j]+2*k3[j]+k4[j]));t+=h}
+  }
+  return {t:ts,y:ys};
+}
+const stepR=(num,den,T,n)=>lsim(num,den,()=>1,T,n);
+const unity=(num,den)=>[num,padd(den,num)]; // closed loop with unity negative feedback
+const isStable=den=>roots(den).every(r=>r[0]<-1e-6);
+function metrics(r,final){
+  const {t,y}=r,pk=Math.max(...y),os=Math.max(0,(pk-final)/final*100);let ts=0;
+  y.forEach((v,i)=>{if(Math.abs(v-final)>.02*Math.abs(final))ts=t[i+1]??Infinity});
+  return {os,ts,tp:t[y.indexOf(pk)]};
+}
+function margins(num,den){
+  const w=range(-2,3,2000).map(e=>10**e);let prev=null,pm=null,wc=null,gm=null,w180=null;const mag=[],ph=[];
+  let last=0;
+  w.forEach((x,i)=>{const g=cx.div(pval(num,[0,x]),pval(den,[0,x]));const m=20*Math.log10(Math.hypot(...g));let p=Math.atan2(g[1],g[0])*180/Math.PI;
+    if(i===0){if(p>90)p-=360}else{while(p-last>180)p-=360;while(p-last<-180)p+=360}
+    last=p;mag.push(m);ph.push(p);
+    if(prev){if(prev.m>=0&&m<0&&wc===null){const k=prev.m/(prev.m-m);wc=prev.w*(x/prev.w)**k;pm=180+prev.p+k*(p-prev.p)}
+      if(prev.p>-180&&p<=-180&&w180===null){const k=(prev.p+180)/(prev.p-p);w180=prev.w*(x/prev.w)**k;gm=-(prev.m+k*(m-prev.m))}}
+    prev={m,p,w:x}});
+  return {w,mag,ph,pm,wc,gm,w180};
+}
+
+</script><script>
+SEC("Cover");
+P(`<div class="tag">Module 21.2</div><h1>Engineering Control Systems</h1><p>An interactive 3D book</p><p>9 sub-units · 30 h theory · 14 h practice</p><button data-go="next">Open the book</button>`);
+SEC("Contents");
+P(H("Contents","Sub-module units")+[["21.2.01 Overview",2],["21.2.02 Block Diagrams",2],["21.2.03 Signal Flow Graphs",6],["21.2.04 System Modelling",6],["21.2.05 System Performance",4],["21.2.06 Stability",10],["21.2.07 System Compensation",4],["21.2.08 Analogue Computing",4],["21.2.09 Servo Systems",6]].map((c,i)=>`<button class="opt" data-go="${i+2}">${c[0]} <small>· ${c[1]} h</small></button>`).join("")+`<p class="box">Every unit has something to move. Change a value and watch what the system does.</p>`);
+
+/* ---------- 21.2.01 ---------- */
+SEC("21.2.01 Overview");
+const TERMS={r:["Reference (setpoint)","The desired value of the output."],s:["Error detector","Subtracts the measurement from the reference: e = r − b."],c:["Controller","Turns the error into a control signal u."],a:["Actuator","Delivers power to act on the plant: motor, valve, heater."],p:["Plant / process","The thing being controlled."],y:["Controlled output","The quantity we care about."],h:["Sensor (feedback element)","Measures y and returns the signal b."],d:["Disturbance","An unwanted input that pushes y away from the reference."]};
+P(H("21.2.01 · Terminologies","Meet the control loop")+`<p>A <b>control system</b> commands or regulates another system to give a desired output. <b>Tap any part.</b> The dots show signals travelling round the loop.</p>
+<svg class="nosw" viewBox="0 0 340 170">
+<path class="w" d="M8 60H36M58 60H72M132 60H146M206 60H220M278 60H332M304 60V135H206M136 135H47V71M249 18V43"/>
+<g class="hot" data-k="r"><rect x="2" y="30" width="30" height="24" rx="4"/><text x="17" y="46">r</text></g>
+<g class="hot" data-k="s"><circle cx="47" cy="60" r="11" fill="#0f6b6618" stroke="#0f6b66"/><text x="47" y="64">Σ</text></g>
+<g class="hot" data-k="c"><rect x="72" y="43" width="60" height="34" rx="5"/><text x="102" y="64">Controller</text></g>
+<g class="hot" data-k="a"><rect x="146" y="43" width="60" height="34" rx="5"/><text x="176" y="64">Actuator</text></g>
+<g class="hot" data-k="p"><rect x="220" y="43" width="58" height="34" rx="5"/><text x="249" y="64">Plant</text></g>
+<g class="hot" data-k="y"><rect x="310" y="30" width="28" height="24" rx="4"/><text x="324" y="46">y</text></g>
+<g class="hot" data-k="h"><rect x="136" y="118" width="70" height="34" rx="5"/><text x="171" y="139">Sensor</text></g>
+<g class="hot" data-k="d"><rect x="214" y="2" width="70" height="18" rx="4"/><text x="249" y="15">disturbance</text></g>
+<text x="66" y="54">e</text><text x="140" y="54">u</text><text x="92" y="128">b</text><text x="36" y="84">−</text><g class="dots"></g></svg>
+<div class="out" aria-live="polite">Tap a block to see its meaning.</div>`+Q("Which part measures the output?",["Actuator","Sensor","Controller"],1,"The sensor produces the feedback signal b."),
+root=>{
+  $$(root,".hot").forEach(g=>g.addEventListener("click",()=>{$$(root,".hot").forEach(x=>x.classList.toggle("sel",x===g));const t=TERMS[g.dataset.k];$(root,".out").innerHTML=`<b>${t[0]}</b><br>${t[1]}`}));
+  const path=[[8,60],[304,60],[304,135],[47,135],[47,60]],len=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[1]-path[i][1])),L=len.reduce((a,b)=>a+b);
+  const g=$(root,".dots"),dots=range(0,1,7).slice(0,7).map(()=>{const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("r",3.5);c.setAttribute("fill","#b4521e");c.style.pointerEvents="none";g.append(c);return c});
+  let s=0;root.tick=dt=>{s=(s+dt*60)%L;dots.forEach((c,i)=>{let d=(s+i*L/7)%L,k=0;while(d>len[k]){d-=len[k];k++}const q=d/len[k],A=path[k],B=path[k+1];c.setAttribute("cx",A[0]+(B[0]-A[0])*q);c.setAttribute("cy",A[1]+(B[1]-A[1])*q)})};
+});
+
+P(H("21.2.01 · Types","Open loop vs closed loop")+`<p>Hold a room at 24 °C. A window opens halfway. Compare the controllers.</p><div class="m"></div><canvas width="640" height="340"></canvas><div class="s"></div><div class="out"></div>
+<p><b>Open loop:</b> the action ignores the output (toaster timer). <b>Closed loop:</b> the output is fed back (thermostat).</p><p class="box">Try P control with a high gain: the error shrinks but does not reach zero. Integral action removes it.</p>`,
+root=>{
+  let mode=0;
+  const v=sliders(root,".s",[["D","Window cooling",0,8,.5,5,"°C"],["K","Controller gain Kp",1,60,1,10,"%/°C"]],draw);
+  seg(root,".m",["Open loop","Closed: P","Closed: PI"],i=>{mode=i;draw()});
+  function draw(){
+    let T=18,I=0;const dt=.05,t=[],y=[],u=[];
+    for(let s=0;s<=60;s+=dt){const amb=18-(s>30?v.D:0),e=24-T;let c=30;
+      if(mode){const raw=v.K*e+(mode===2?I:0);c=clamp(raw,0,100);if(raw===c)I+=v.K*.2*e*dt}
+      T+=dt*(amb-T+.2*c)/8;t.push(s);y.push(T);u.push(c)}
+    plot($(root,"canvas"),[{x:[0,60],y:[24,24],c:C.b,dash:1},{x:t,y},{x:[30,30],y:[8,30],c:C.d,w:2,dash:1}],{x:[0,60],y:[8,30],xl:"time (min) · window opens at 30"});
+    $(root,".out").innerHTML=`Final temperature <b>${f(T,1)} °C</b> · error <b>${f(24-T,1)} °C</b> · heater at ${f(u.at(-1),0)}%`;
+  }
+  draw();
+});
+
+const SORT=[["A washing machine running a timed cycle",["Open loop","Closed loop"],0,"Cleanliness is never measured."],["A fridge with a thermostat",["Open loop","Closed loop"],1,"Temperature is measured and acted on."],["A microcontroller sampling every 10 ms",["Continuous time","Discrete time"],1,"It works on samples."],["An op-amp RC circuit",["Continuous time","Discrete time"],0,"Its signals exist at every instant."],["A valve that saturates fully open",["Linear","Nonlinear"],1,"Saturation breaks superposition."],["A rocket whose mass falls as fuel burns",["Time-invariant","Time-varying"],1,"A parameter changes with time."],["A drone with 4 motors controlling roll, pitch and yaw",["SISO","MIMO"],1,"Many inputs and many outputs."],["A driver steering a car",["Manual","Automatic"],0,"A person closes the loop."]];
+P(H("21.2.01 · Classification","Sort the system")+`<table><tr><th>Basis</th><th>Classes</th></tr><tr><td>Feedback</td><td>Open / closed loop</td></tr><tr><td>Signal</td><td>Continuous / discrete</td></tr><tr><td>Superposition</td><td>Linear / nonlinear</td></tr><tr><td>Parameters</td><td>Time-invariant / varying</td></tr><tr><td>Channels</td><td>SISO / MIMO</td></tr><tr><td>Operator</td><td>Manual / automatic</td></tr></table>
+<div class="box"><b class="pr"></b></div><div class="seg ch"></div><div class="out" aria-live="polite"></div><button class="nx">Next example</button>`,
+root=>{
+  let i=0,score=0,done=false;
+  function load(){const s=SORT[i];done=false;$(root,".pr").textContent=`${i+1}/${SORT.length}: ${s[0]}`;const ch=$(root,".ch");ch.innerHTML="";
+    s[1].forEach((n,k)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{const ok=k===s[2];if(!done&&ok)score++;done=true;$(root,".out").textContent=`${ok?"Correct. "+s[3]:"Not quite, try the other one."} Score: ${score}`};ch.append(b)});
+    $(root,".out").textContent="Choose a class."}
+  $(root,".nx").onclick=()=>{i=(i+1)%SORT.length;if(!i)score=0;load()};load();
+});
+
+/* ---------- 21.2.02 ---------- */
+SEC("21.2.02 Block Diagrams");
+const bx=(x,y,t,w=50)=>`<rect x="${x}" y="${y}" width="${w}" height="28" rx="4"/><text x="${x+w/2}" y="${y+18}">${t}</text>`;
+const sj=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#0f6b66"/><text x="${x}" y="${y+4}">Σ</text>`;
+const CONN=[`<path class="w" d="M10 50H80M130 50H190M240 50H330"/>${bx(80,36,"G1")}${bx(190,36,"G2")}`,
+`<path class="w" d="M10 50H70M70 50V22H140M70 50V78H140M190 22H240V41M190 78H240V59M249 50H330"/>${bx(140,8,"G1")}${bx(140,64,"G2")}${sj(240,50)}`,
+`<path class="w" d="M10 35H61M79 35H140M190 35H330M270 35V80H190M140 80H70V44"/>${bx(140,21,"G1")}${bx(140,66,"G2")}${sj(70,35)}<text x="58" y="58">−</text>`];
+P(H("21.2.02 · Types","Three basic connections")+`<p>A block multiplies its input by a gain. A <b>summing point</b> adds signals; a <b>take-off point</b> copies one.</p><div class="m"></div><svg viewBox="0 0 340 100"></svg><div class="s"></div><div class="out"></div>`+Q("Negative feedback with G = 10, H = 0.1. The overall gain is…",["10","5","1"],1,"10 / (1 + 10×0.1) = 5."),
+root=>{
+  let m=0;const v=sliders(root,".s",[["a","G1",.1,20,.1,4],["b","G2 (H in feedback)",0,5,.05,.5],["r","Input R",1,10,1,5]],draw);
+  seg(root,".m",["Series","Parallel","Feedback"],i=>{m=i;draw()});
+  function draw(){
+    $(root,"svg").innerHTML=CONN[m]+`<text x="22" y="${m===2?29:44}">R=${v.r}</text>`;
+    const G=m===0?v.a*v.b:m===1?v.a+v.b:v.a/(1+v.a*v.b);
+    const eq=[`T = G1·G2 = ${f(G)}`,`T = G1 + G2 = ${f(G)}`,`T = G1 / (1 + G1·H) = ${f(G)}`][m];
+    const sig=[`Between blocks: ${f(v.r*v.a)}`,`Branches: ${f(v.r*v.a)} and ${f(v.r*v.b)}`,`Error: ${f(v.r/(1+v.a*v.b))} · fed back: ${f(v.r*G*v.b)}`][m];
+    $(root,".out").innerHTML=`<b>${eq}</b><br>${sig}<br>Output C = <b>${f(v.r*G)}</b>`;
+  }
+  draw();
+});
+
+const RED=[["Start: an inner loop inside an outer unity loop, with G1 ahead.",`<path class="w" d="M6 45H31M49 45H66M106 45H121M139 45H158M198 45H222M262 45H332M284 45V85H198M158 85H130V54M300 45V115H40V54"/>${sj(40,45)}${bx(66,31,"G1",40)}${sj(130,45)}${bx(158,31,"G2",40)}${bx(222,31,"G3",40)}${bx(158,71,"H1",40)}<text x="28" y="66">−</text><text x="118" y="66">−</text>`,"Take-off for H1 is after G3, so G2 and G3 lie inside the inner loop."],
+["Rule 1: blocks in series multiply.",`<path class="w" d="M6 45H31M49 45H66M106 45H121M139 45H158M238 45H332M270 45V85H218M178 85H130V54M300 45V115H40V54"/>${sj(40,45)}${bx(66,31,"G1",40)}${sj(130,45)}${bx(158,31,"G2·G3",80)}${bx(178,71,"H1",40)}<text x="28" y="66">−</text><text x="118" y="66">−</text>`,"G2 and G3 become one block G2G3."],
+["Rule 2: close the inner feedback loop.",`<path class="w" d="M6 45H31M49 45H66M106 45H140M270 45H332M300 45V115H40V54"/>${sj(40,45)}${bx(66,31,"G1",40)}${bx(140,31,"G2G3/(1+G2G3H1)",130)}<text x="28" y="66">−</text>`,"Inner loop = G2G3 / (1 + G2G3H1)."],
+["Rule 1 again: series blocks multiply.",`<path class="w" d="M6 45H31M49 45H80M250 45H332M300 45V115H40V54"/>${sj(40,45)}${bx(80,31,"G1G2G3/(1+G2G3H1)",170)}<text x="28" y="66">−</text>`,"One forward block remains inside unity feedback."],
+["Rule 3: close the unity loop.",`<path class="w" d="M6 45H60M290 45H332"/>${bx(60,31,"G1G2G3/(1+G2G3H1+G1G2G3)",230)}`,"A single block: the whole system's transfer function."]];
+P(H("21.2.02 · Application","Reduce a diagram, step by step")+`<svg viewBox="0 0 340 125"></svg><p><b class="t"></b></p><p class="d"></p><div class="seg"><button class="bk">‹ Step back</button><button class="fw">Next step ›</button></div><div class="s"></div><div class="out"></div>
+<h3>Other useful moves</h3><table><tr><th>Move</th><th>Compensate with</th></tr><tr><td>Summing point after → before block G</td><td>1/G in the moved branch</td></tr><tr><td>Summing point before → after G</td><td>G in the moved branch</td></tr><tr><td>Take-off after → before G</td><td>G in the branch</td></tr><tr><td>Take-off before → after G</td><td>1/G in the branch</td></tr></table>`,
+root=>{
+  let i=0;const v=sliders(root,".s",[["a","G1",1,10,1,2],["b","G2",1,10,1,3],["c","G3",1,10,1,4],["h","H1",0,1,.05,.5]],draw);
+  function draw(){const s=RED[i];$(root,"svg").innerHTML=s[1];$(root,".t").textContent=`Step ${i+1}/5. ${s[0]}`;$(root,".d").textContent=s[2];
+    const g23=v.b*v.c,inner=g23/(1+g23*v.h),fw=v.a*inner,T=fw/(1+fw);
+    $(root,".out").innerHTML=[`Try changing the gains, then reduce.`,`G2G3 = <b>${f(g23)}</b>`,`Inner loop = <b>${f(inner,3)}</b>`,`Forward path = <b>${f(fw,3)}</b>`,`C/R = <b>${f(T,4)}</b>`][i];
+    $(root,".bk").disabled=!i;$(root,".fw").disabled=i===4}
+  $(root,".bk").onclick=()=>{i--;draw()};$(root,".fw").onclick=()=>{i++;draw()};draw();
+});
+
+P(H("21.2.02 · Application","Feedback fights disturbance")+`<p>A motor speed loop. A load torque D enters before the motor G(s) = 1/(s+1).</p><svg viewBox="0 0 340 105"><path class="w" d="M6 45H31M49 45H70M120 45H151M169 45H190M240 45H334M300 45V90H40V54M160 8V36"/>${sj(40,45)}${bx(70,31,"K")}${sj(160,45)}${bx(190,31,"1/(s+1)")}<text x="14" y="39">R</text><text x="174" y="14">D</text><text x="322" y="39">ω</text><text x="28" y="66">−</text><text x="148" y="34">−</text></svg>
+<div class="eq">ω = (K·R − D) / (s + 1 + K)</div><canvas width="640" height="320"></canvas><div class="s"></div><div class="out"></div><p class="box">Raise K: the dip from the load shrinks and the response gets faster.</p>`,
+root=>{
+  const v=sliders(root,".s",[["K","Gain K",1,40,1,4],["D","Load D (applied at t = 4 s)",0,3,.1,1.5]],draw);
+  function draw(){const load=t=>t>=4?v.D:0,cl=lsim([1],[1,1+v.K],t=>v.K-load(t),8,500),ol=lsim([1],[1,1],t=>1-load(t),8,500);
+    plot($(root,"canvas"),[{x:[0,8],y:[1,1],c:C.d,dash:1,w:2},{x:ol.t,y:ol.y,c:C.b},{x:cl.t,y:cl.y}],{x:[0,8],y:[-2.2,1.4],xl:"time (s)",title:"green: feedback · orange: open loop"});
+    $(root,".out").innerHTML=`Speed drop caused by load: open loop <b>${f(v.D)}</b>, feedback <b>${f(v.D/(1+v.K),3)}</b><br>Time constant: ${f(1/(1+v.K),3)} s (open loop 1 s)`}
+  draw();
+});
+
+/* ---------- 21.2.03 ---------- */
+SEC("21.2.03 Signal Flow Graphs");
+const NODE={R:[14,80],x1:[68,80],x2:[128,80],x3:[198,80],x4:[262,80],C:[322,80]};
+const EDGE=[["R","x1","1",0],["x1","x2","G1",0],["x2","x1","H1",34,1],["x2","x3","G2",0],["x3","x4","G3",0],["x4","x3","H2",34,1],["x1","x4","G4",-52],["x4","x1","H3",78,1],["x4","C","1",0]];
+function sfg(hi=[]){
+  return EDGE.map(([a,b,l,bend,neg],i)=>{const A=NODE[a],B=NODE[b],mx=(A[0]+B[0])/2,cy=80+bend*1.4,on=hi.includes(i),col=on?"#b4521e":"#555";
+    const qx=.25*A[0]+.5*mx+.25*B[0],qy=40+.5*cy,dx=B[0]>A[0]?1:-1;
+    return `<path d="M${A[0]} 80Q${mx} ${cy} ${B[0]} 80" fill="none" stroke="${col}" stroke-width="${on?3.5:1.3}"/><path d="M${qx-5*dx} ${qy-5}L${qx+3*dx} ${qy}L${qx-5*dx} ${qy+5}Z" fill="${col}"/><text x="${qx}" y="${qy+(bend>0?16:-8)}" style="fill:${col};font-weight:${on?700:400}">${neg?"−":""}${l}</text>`}).join("")+
+  Object.entries(NODE).map(([n,[x,y]])=>`<circle cx="${x}" cy="${y}" r="4" fill="#0f6b66"/><text x="${x-(n==="R"?6:0)}" y="${y-9}">${n}</text>`).join("");
+}
+P(H("21.2.03 · Conversion","From blocks to a signal flow graph")+`<p>A <b>signal flow graph</b> (SFG) replaces signals with <b>nodes</b> and blocks with <b>branches</b> that carry a gain.</p><ol><li>Each summing or take-off point and signal becomes a node.</li><li>Each block becomes a branch labelled with its gain.</li><li>A minus sign at a summing point goes into the branch gain.</li></ol>
+<div class="m"></div><svg viewBox="0 0 340 140"></svg><div class="out"></div><table><tr><th>Term</th><th>Meaning</th></tr><tr><td>Forward path</td><td>Input to output, no node twice</td></tr><tr><td>Loop</td><td>Starts and ends at one node</td></tr><tr><td>Non-touching</td><td>Loops sharing no node</td></tr></table>`,
+root=>{
+  const views=[["Block diagram: unity negative feedback around G1 and G2.",`<path class="w" d="M10 60H51M69 60H100M150 60H190M240 60H330M285 60V115H60V69"/>${sj(60,60)}${bx(100,46,"G1")}${bx(190,46,"G2")}<text x="18" y="52">R</text><text x="322" y="52">C</text><text x="84" y="52">e</text><text x="170" y="52">x</text><text x="47" y="84">−</text>`],
+    ["Same system as an SFG. Each signal is a node; the minus sign moved into the feedback branch.",`<path class="w" d="M20 70H320M250 70Q165 160 80 70"/>${[[50,"1"],[115,"G1"],[200,"G2"],[285,"1"]].map(([x,l])=>`<path d="M${x-4} 65L${x+5} 70L${x-4} 75Z"/><text x="${x}" y="58">${l}</text>`).join("")}<path d="M169 110L160 115L169 120Z"/><text x="165" y="132">−1</text>${[[20,"R"],[80,"e"],[150,"x"],[250,"C"],[320,"C"]].map(([x,l])=>`<circle cx="${x}" cy="70" r="4" fill="#0f6b66"/><text x="${x}" y="90">${l}</text>`).join("")}`]];
+  const show=i=>{$(root,"svg").innerHTML=views[i][1];$(root,".out").textContent=views[i][0]};
+  seg(root,".m",["Block diagram","Signal flow graph"],show);show(0);
+});
+
+const MASON=[["The graph",[],"Two feedforward routes and four feedback loops. Step through them."],["Forward path P1",[0,1,3,4,8],"P1 = G1·G2·G3"],["Forward path P2",[0,6,8],"P2 = G4"],["Loop L1",[1,2],"L1 = −G1·H1"],["Loop L2",[4,5],"L2 = −G3·H2"],["Loop L3",[1,3,4,7],"L3 = −G1·G2·G3·H3"],["Loop L4",[6,7],"L4 = −G4·H3"],["Non-touching pair",[1,2,4,5],"Only L1 and L2 share no node: add L1·L2 to Δ"],["Cofactors",[],"Δ1 = 1 and Δ2 = 1, because every loop touches both paths."]];
+P(H("21.2.03 · Simplification","Mason's gain formula")+`<div class="eq">T = Σ Pₖ Δₖ / Δ<br>Δ = 1 − ΣL + Σ(non-touching pairs) − …</div><svg viewBox="0 0 340 160"></svg><p><b class="t"></b><br><span class="d"></span></p><div class="seg"><button class="bk">‹ Back</button><button class="fw">Next ›</button></div><div class="s"></div><div class="out"></div>`,
+root=>{
+  let i=0;const v=sliders(root,".s",[["g1","G1",0,5,.5,2],["g2","G2",0,5,.5,3],["g3","G3",0,5,.5,1],["g4","G4",0,5,.5,2],["h1","H1",0,2,.1,.5],["h2","H2",0,2,.1,1],["h3","H3",0,2,.1,.2]],draw);
+  function draw(){const s=MASON[i];$(root,"svg").innerHTML=sfg(s[1]);$(root,".t").textContent=`${i+1}/${MASON.length} · ${s[0]}`;$(root,".d").textContent=s[2];
+    const P1=v.g1*v.g2*v.g3,P2=v.g4,L=[-v.g1*v.h1,-v.g3*v.h2,-P1*v.h3,-v.g4*v.h3],D=1-L.reduce((a,b)=>a+b)+L[0]*L[1];
+    $(root,".out").innerHTML=`P1=${f(P1)}, P2=${f(P2)}<br>L = ${L.map(x=>f(x)).join(", ")}<br>Δ = ${f(D)}<br><b>C/R = ${f((P1+P2)/D,4)}</b>`;
+    $(root,".bk").disabled=!i;$(root,".fw").disabled=i===MASON.length-1}
+  $(root,".bk").onclick=()=>{i--;draw()};$(root,".fw").onclick=()=>{i++;draw()};draw();
+  root.mason=v;
+});
+P(H("21.2.03 · Practice","Try it yourself (2 h)")+`<p>Use pencil first, then check with the sliders on the earlier pages.</p><ol><li>Draw the SFG for the reduction example in 21.2.02.</li><li>List its forward paths and loops.</li><li>Apply Mason's formula. Compare with C/R from block reduction.</li></ol>`+Q("In that reduction example, how many loops are there?",["1","2","3"],1,"The inner H1 loop and the outer unity loop.")+Q("Two loops are non-touching when they…",["share no node","have equal gains","share one branch"],0,"No common node at all."));
+
+</script><script>
+/* ---------- 21.2.04 ---------- */
+SEC("21.2.04 Modelling");
+P(H("21.2.04 · Need for modelling","Predict before you build")+`<p>A <b>model</b> is a mathematical description of a system. It lets us:</p><ul><li>predict the response without risking hardware</li><li>design and tune controllers</li><li>check stability and limits</li></ul>
+<div class="box">Physical laws → differential equation → Laplace transform → transfer function → response</div><p>The <b>transfer function</b> of a linear time-invariant system, with zero initial conditions:</p><div class="eq">G(s) = Y(s) / U(s)</div><p><b>Poles</b> (roots of the denominator) set the shape of the natural response. <b>Zeros</b> (roots of the numerator) set how strongly each part appears.</p><h3>Analogies</h3><table><tr><th>Mechanical</th><th>Electrical (series RLC)</th></tr><tr><td>Force F</td><td>Voltage v</td></tr><tr><td>Velocity</td><td>Current i</td></tr><tr><td>Mass m</td><td>Inductance L</td></tr><tr><td>Damper b</td><td>Resistance R</td></tr><tr><td>Spring k</td><td>1 / Capacitance</td></tr></table>`);
+
+P(H("21.2.04 · Practical system","RC circuit")+`<svg viewBox="0 0 340 80"><path class="w" d="M20 25H80M130 25H220V35M220 55V65H20"/><rect x="80" y="17" width="50" height="16"/><path class="w" d="M205 40H235M205 50H235"/><text x="105" y="12">R</text><text x="248" y="49">C</text><text x="20" y="50">Vin</text><text x="190" y="49">Vc</text></svg>
+<div class="eq">RC·dVc/dt + Vc = Vin → G(s) = 1/(RCs + 1)</div><canvas width="640" height="300"></canvas><div class="s"></div><div class="out"></div><button class="go">Replay charging</button>`,
+root=>{
+  let r,clock=0;const v=sliders(root,".s",[["R","R",1,100,1,20,"kΩ"],["C","C",10,200,10,100,"µF"]],()=>{clock=0;calc()});
+  function calc(){r=stepR([1],[v.R*v.C/1000,1],20,200);draw()}
+  function draw(){const tau=v.R*v.C/1000,i=Math.min(200,Math.round(clock*10)),y=r.y[i];
+    plot($(root,"canvas"),[{x:[0,20],y:[1,1],c:C.b,dash:1,w:2},{x:r.t,y:r.y,c:"#bbb",w:2},{x:r.t.slice(0,i+1),y:r.y.slice(0,i+1)}],{x:[0,20],y:[0,1.15],xl:"time (s)",marks:[{x:i/10,y,c:C.a}]});
+    $(root,".out").innerHTML=`τ = RC = <b>${f(tau)} s</b> · pole at s = ${f(-1/tau)}<br>Capacitor: <b>${f(y*100,0)}%</b> at t = ${f(i/10,1)} s`}
+  $(root,".go").onclick=()=>clock=0;root.tick=dt=>{if(clock<20){clock+=dt*2;draw()}};calc();
+});
+
+function springDraw(cv,pos,target){
+  const g=cv.getContext("2d"),x=150+pos*230;g.clearRect(0,0,640,130);g.fillStyle="#999";g.fillRect(20,10,12,100);g.fillRect(20,110,600,6);
+  g.strokeStyle=C.ink;g.lineWidth=4;g.beginPath();g.moveTo(32,45);for(let i=1;i<=12;i++)g.lineTo(32+(x-32)*i/13,i%2?28:62);g.lineTo(x,45);g.stroke();
+  g.beginPath();g.moveTo(32,88);g.lineTo((x+32)/2,88);g.moveTo((x+32)/2,75);g.lineTo((x+32)/2,101);g.moveTo((x+32)/2+14,70);g.lineTo((x+32)/2-22,70);g.moveTo((x+32)/2+14,106);g.lineTo((x+32)/2-22,106);g.moveTo((x+32)/2+14,70);g.lineTo((x+32)/2+14,106);g.moveTo((x+32)/2+14,88);g.lineTo(x,88);g.stroke();
+  g.fillStyle=C.a;g.fillRect(x,25,80,85);g.fillStyle="#fff";g.font="26px system-ui";g.textAlign="center";g.fillText("m",x+40,75);
+  if(target!=null){g.strokeStyle=C.b;g.setLineDash([8,6]);g.beginPath();g.moveTo(150+target*230,5);g.lineTo(150+target*230,122);g.stroke();g.setLineDash([])}
+}
+P(H("21.2.04 · Practical system","Mass, spring and damper")+`<div class="eq">m·x″ + b·x′ + k·x = F<br>G(s) = 1 / (ms² + bs + k)</div><canvas class="an" width="640" height="130"></canvas><canvas class="pl" width="640" height="260"></canvas><div class="s"></div><div class="out"></div><button class="go">Apply force again</button>`,
+root=>{
+  let r,clock=0;const v=sliders(root,".s",[["m","Mass m",.5,5,.5,1,"kg"],["b","Damping b",0,10,.2,1,"N·s/m"],["k","Stiffness k",2,20,1,8,"N/m"],["F","Step force F",1,10,1,6,"N"]],()=>{clock=0;calc()});
+  function calc(){r=lsim([1],[v.m,v.b,v.k],()=>v.F,12,480);const wn=Math.sqrt(v.k/v.m),z=v.b/(2*Math.sqrt(v.k*v.m));
+    $(root,".out").innerHTML=`ωn = ${f(wn)} rad/s · ζ = <b>${f(z)}</b> (${z===0?"undamped":z<.999?"underdamped":z<1.001?"critically damped":"overdamped"})<br>Final position F/k = ${f(v.F/v.k)} m`}
+  function draw(){const i=Math.min(480,Math.floor(clock*40)),ys=v.F/v.k,top=Math.max(1,ys*2.1);
+    springDraw($(root,".an"),r.y[i]/top*.9,ys/top*.9);
+    plot($(root,".pl"),[{x:[0,12],y:[ys,ys],c:C.b,dash:1,w:2},{x:r.t.slice(0,i+1),y:r.y.slice(0,i+1)}],{x:[0,12],y:[0,top],xl:"time (s) · x (m)"})}
+  $(root,".go").onclick=()=>clock=0;root.tick=dt=>{if(clock<12){clock+=dt;draw()}};calc();draw();
+});
+
+P(H("21.2.04 · Practical system","DC motor")+`<div class="eq">ω/V = K / [(Ls+R)(Js+b) + K²]</div><p>R = 1 Ω, L = 0.1 H, K = 0.5, J = 0.05 kg·m², b = 0.02. A load torque arrives at t = 3 s.</p><canvas class="an" width="640" height="150"></canvas><canvas class="pl" width="640" height="260"></canvas><div class="s"></div><div class="out"></div>`,
+root=>{
+  const R=1,L=.1,K=.5,J=.05,B=.02,den=[L*J,R*J+L*B,R*B+K*K];let w=[],t=[],clock=0,ang=0;
+  const v=sliders(root,".s",[["V","Voltage",0,12,.5,6,"V"],["T","Load torque",0,1,.05,.3,"N·m"]],()=>{calc();clock=0});
+  function calc(){const a=lsim([K],den,()=>v.V,6,300),d=lsim([L,R],den,s=>s>=3?v.T:0,6,300);t=a.t;w=a.y.map((y,i)=>y-d.y[i]);
+    $(root,".out").innerHTML=`Speed before load <b>${f(w[149],1)} rad/s</b>, after load <b>${f(w[300],1)} rad/s</b>.<br>Open loop cannot recover the lost speed.`}
+  root.tick=dt=>{clock=(clock+dt)%6;const i=Math.floor(clock*50);ang+=w[i]*dt;
+    const g=$(root,".an").getContext("2d");g.clearRect(0,0,640,150);g.fillStyle="#999";g.fillRect(150,45,120,60);g.fillRect(270,70,60,10);g.strokeStyle=C.a;g.lineWidth=8;g.beginPath();g.arc(385,75,58,0,7);g.stroke();
+    for(let k=0;k<4;k++){g.beginPath();g.moveTo(385,75);g.lineTo(385+56*Math.cos(ang+k*1.571),75+56*Math.sin(ang+k*1.571));g.stroke()}
+    g.fillStyle=C.ink;g.font="24px system-ui";g.textAlign="left";g.fillText(`${f(w[i],1)} rad/s`,470,70);if(clock>=3&&v.T){g.fillStyle=C.b;g.fillText("load on",470,105)}
+    plot($(root,".pl"),[{x:t,y:w,c:"#bbb",w:2},{x:t.slice(0,i+1),y:w.slice(0,i+1)}],{x:[0,6],y:[Math.min(0,...w),Math.max(5,...w)*1.1],xl:"time (s) · ω (rad/s)"})};
+  calc();
+});
+P(H("21.2.04 · Practice","Modelling check (2 h)")+`<p>Lab idea: charge a real RC circuit, time how long it takes to reach 63%, and compare with RC.</p>`+Q("R = 10 kΩ and C = 100 µF. The time constant is…",["0.1 s","1 s","10 s"],1,"10 000 × 0.0001 = 1 s.")+Q("For the mass-spring-damper, doubling k with fixed F…",["halves the final position","doubles it","has no effect"],0,"Final position is F/k.")+Q("The poles of G(s) = 1/(s² + 3s + 2) are…",["1 and 2","−1 and −2","−3 and −2"],1,"s² + 3s + 2 = (s+1)(s+2)."));
+
+/* ---------- 21.2.05 ---------- */
+SEC("21.2.05 Performance");
+P(H("21.2.05 · Test signals","Step, ramp, parabola, impulse")+`<p>Standard inputs let us compare systems fairly. <b>Type</b> = number of pure integrators in G(s).</p><div class="sig"></div><div class="typ"></div><canvas width="640" height="340"></canvas><div class="s"></div><div class="out"></div>
+<table><tr><th>e_ss</th><th>Step</th><th>Ramp</th><th>Parabola</th></tr><tr><td>Type 0</td><td>1/(1+Kp)</td><td>∞</td><td>∞</td></tr><tr><td>Type 1</td><td>0</td><td>1/Kv</td><td>∞</td></tr><tr><td>Type 2</td><td>0</td><td>0</td><td>1/Ka</td></tr></table>`,
+root=>{
+  let sig=0,typ=0;const v=sliders(root,".s",[["K","Gain K",1,20,1,4]],draw);
+  seg(root,".sig",["Step","Ramp","Parabola","Impulse"],i=>{sig=i;draw()});seg(root,".typ",["Type 0","Type 1","Type 2"],i=>{typ=i;draw()});
+  function draw(){const K=v.K,[n,d]=[[[K],[1,1]],[[K],[1,1,0]],[[K,K],[1,5,0,0]]][typ],[cn,cd]=unity(n,d);
+    const u=[()=>1,t=>t,t=>t*t/2,t=>t<.05?20:0][sig],T=sig===3?8:10,r=lsim(cn,cd,u,T,600);
+    const ref={x:r.t,y:sig===3?r.t.map(t=>t<.05?20:0):r.t.map(u),c:C.b,dash:1,w:3};
+    const top=sig===0?2:sig===3?Math.max(...r.y)*1.2:u(T)*1.15,bot=sig===3?Math.min(0,...r.y)*1.2:0;
+    plot($(root,"canvas"),[ref,{x:r.t,y:r.y}],{x:[0,T],y:[bot,top],xl:"time (s)",title:"orange: input · green: output"});
+    const es=[[1/(1+K),Infinity,Infinity],[0,1/K,Infinity],[0,0,5/K]][typ];
+    $(root,".out").innerHTML=sig===3?"The impulse response shows the system's natural behaviour. Its Laplace transform is the transfer function itself.":`Theoretical steady-state error: <b>${f(es[sig],3)}</b><br>Error at t = 10 s: ${f(u(10)-r.y.at(-1),3)}`}
+  draw();
+});
+
+P(H("21.2.05 · Dynamic response","First-order systems")+`<div class="eq">G(s) = K / (τs + 1)</div><canvas width="640" height="340"></canvas><div class="s"></div><div class="out"></div>`+Q("After one time constant, a step response reaches…",["50%","63.2%","98%"],1,"1 − e⁻¹ = 0.632."),
+root=>{
+  const v=sliders(root,".s",[["t","Time constant τ",.2,4,.1,1,"s"],["K","DC gain K",.5,3,.1,1]],draw);
+  function draw(){const r=stepR([v.K],[v.t,1],16,320);
+    plot($(root,"canvas"),[{x:[0,16],y:[v.K,v.K],c:C.b,dash:1,w:2},{x:[0,v.t],y:[0,v.K],c:C.c,dash:1,w:2},{x:r.t,y:r.y}],{x:[0,16],y:[0,3.2],xl:"time (s)",marks:[{x:v.t,y:.632*v.K},{x:4*v.t,y:.982*v.K,c:C.c}]});
+    $(root,".out").innerHTML=`At τ = ${f(v.t,1)} s: <b>${f(.632*v.K)}</b> (orange dot)<br>2% settling ≈ 4τ = <b>${f(4*v.t,1)} s</b> · rise time (10–90%) = ${f(2.2*v.t)} s`}
+  draw();
+});
+
+P(H("21.2.05 · Damping","Feel the damping ratio")+`<div class="eq">ωn² / (s² + 2ζωn·s + ωn²)</div><canvas class="an" width="640" height="130"></canvas><canvas class="pl" width="640" height="300"></canvas><div class="pre"></div><div class="s"></div><div class="out"></div>`,
+root=>{
+  let r,clock=0;const v=sliders(root,".s",[["z","Damping ratio ζ",0,2,.05,.3],["w","Natural frequency ωn",.5,6,.1,2,"rad/s"]],()=>{clock=0;calc()});
+  seg(root,".pre",["Undamped","Under","Critical","Over"],i=>{v.set_z([0,.3,1,1.8][i]);clock=0;calc()},1);
+  function calc(){r=stepR([v.w**2],[1,2*v.z*v.w,v.w**2],12,480);const z=v.z,w=v.w,wd=w*Math.sqrt(Math.max(0,1-z*z)),m=metrics(r,1);
+    $(root,".out").innerHTML=z<1?`Overshoot <b>${f(Math.exp(-z*Math.PI/Math.sqrt(1-z*z))*100,1)}%</b> · peak time ${f(Math.PI/wd)} s<br>Rise (0–100%) ${f((Math.PI-Math.acos(z))/wd)} s · settling (2%) ≈ ${z?f(4/(z*w))+" s":"never"}<br>Damped frequency ωd = ${f(wd)} rad/s`:`No overshoot · settles (2%) in ${isFinite(m.ts)&&m.ts<12?f(m.ts)+" s":"more than 12 s"}`;draw()}
+  function draw(){const i=Math.min(480,Math.floor(clock*40));springDraw($(root,".an"),r.y[i]*.75,.75);
+    plot($(root,".pl"),[{x:[0,12],y:[1,1],c:C.b,dash:1,w:2},{x:[0,12],y:[1.02,1.02],c:"#aaa",dash:1,w:1},{x:[0,12],y:[.98,.98],c:"#aaa",dash:1,w:1},{x:r.t,y:r.y,c:"#bbb",w:2},{x:r.t.slice(0,i+1),y:r.y.slice(0,i+1)}],{x:[0,12],y:[0,2.1],xl:"time (s)"})}
+  root.tick=dt=>{clock+=dt;if(clock>14)clock=0;draw()};calc();
+});
+P(H("21.2.05 · Practice","Measure a response (2 h)")+`<p>On the damping page, set ζ = 0.2 and ωn = 2. Read the overshoot and peak time from the graph, then compare with:</p><div class="eq">Mp = e^(−πζ/√(1−ζ²))<br>tp = π / ωd</div>`+Q("Which ζ gives the fastest response with no overshoot?",["0.3","1","2"],1,"Critical damping.")+Q("A type 1 system following a ramp has…",["zero error","a constant error","a growing error"],1,"e_ss = 1/Kv."));
+
+/* ---------- 21.2.06 ---------- */
+SEC("21.2.06 Stability");
+P(H("21.2.06 · Types","Three kinds of stability")+`<p>A system is <b>BIBO stable</b> if every bounded input gives a bounded output. Push the ball and watch.</p><div class="m"></div><canvas width="640" height="260"></canvas><div class="seg"><button class="pu">Push the ball</button></div><div class="out"></div>
+<table><tr><th>Type</th><th>Poles of closed loop</th></tr><tr><td>Asymptotically stable</td><td>all in left half-plane</td></tr><tr><td>Marginally stable</td><td>simple poles on jω axis, none to the right</td></tr><tr><td>Unstable</td><td>any in right half-plane, or repeated on jω</td></tr></table><p><b>Absolute</b> stability asks: is it stable? <b>Relative</b> stability asks: by how much?</p>`,
+root=>{
+  let m=0,x=0,u=0;const msg=["Stable: it returns to rest.","Marginal: it stays wherever the push leaves it moving.","Unstable: a tiny push grows without limit."];
+  const reset=()=>{x=u=0};seg(root,".m",["Bowl","Flat","Hill"],i=>{m=i;reset();$(root,".out").textContent=msg[i]});$(root,".out").textContent=msg[0];
+  $(root,".pu").onclick=()=>{if(Math.abs(x)>1)reset();u+=1.2};
+  root.tick=dt=>{const a=m===0?-9*x-1.2*u:m===1?0:5*x;u+=a*dt;x+=u*dt;if(m===1&&Math.abs(x)>1.1)x=-Math.sign(x)*1.1;
+    const g=$(root,"canvas").getContext("2d"),h=s=>m===0?190-s*s*100:m===1?150:90+s*s*100;g.clearRect(0,0,640,260);g.strokeStyle=C.ink;g.lineWidth=5;g.beginPath();range(-1.2,1.2,60).forEach((s,i)=>i?g.lineTo(320+s*240,h(s)+22):g.moveTo(320+s*240,h(s)+22));g.stroke();
+    if(Math.abs(x)<1.5){g.fillStyle=C.b;g.beginPath();g.arc(320+x*240,h(x),22,0,7);g.fill()}};
+});
+
+P(H("21.2.06 · The s-plane","Place a pole, see the response")+`<p><b>Tap the s-plane</b> to move the poles (σ ± jω). Left is safe; right grows.</p><canvas class="sp" width="640" height="360" style="cursor:crosshair;touch-action:none"></canvas><canvas class="tr" width="640" height="260"></canvas><div class="s"></div><div class="out"></div>`,
+root=>{
+  const v=sliders(root,".s",[["s","Real part σ",-3,1,.05,-.5],["w","Imaginary part ω",0,6,.1,3]],draw),cv=$(root,".sp");
+  const pick=e=>{const b=cv.getBoundingClientRect(),[x,y]=cv._inv(e.offsetX/cv.clientWidth*640,e.offsetY/cv.clientHeight*360);v.set_s(clamp(x,-3,1));v.set_w(clamp(Math.abs(y),0,6));draw()};
+  cv.onpointerdown=pick;cv.onpointermove=e=>{if(e.buttons)pick(e)};
+  function draw(){plot(cv,[],{x:[-3,1],y:[-6,6],xl:"σ (real) · jω (vertical)",marks:[{x:v.s,y:v.w,t:"x"},{x:v.s,y:-v.w,t:"x"}]});
+    const t=range(0,8,500);plot($(root,".tr"),[{x:t,y:t.map(s=>Math.exp(v.s*s)*Math.cos(v.w*s))}],{x:[0,8],y:[-4,4],xl:"natural response e^(σt)·cos ωt"});
+    $(root,".out").innerHTML=v.s<-.001?`<b>Stable</b>: decays with time constant ${f(-1/v.s)} s`:v.s>.001?"<b>Unstable</b>: the envelope grows":"<b>Marginally stable</b>: constant amplitude"}
+  draw();
+});
+
+function routh(a){
+  const n=a.length-1,cols=Math.floor(n/2)+1,row=s=>Array.from({length:cols},(_,i)=>a[s+2*i]??0),T=[row(0),row(1)],notes=[];
+  for(let r=1;r<=n;r++){
+    if(r>1){const p=T[r-2],q=T[r-1];T[r]=Array.from({length:cols},(_,i)=>{const v=(q[0]*(p[i+1]??0)-p[0]*(q[i+1]??0))/q[0];return Math.abs(v)<1e-9?0:v})}
+    if(T[r].every(x=>x===0)){const order=n-r+1;T[r]=T[r-1].map((c,i)=>c*Math.max(0,order-2*i));notes.push(`s^${n-r} row was all zeros: used the derivative of the auxiliary polynomial`)}
+    if(T[r][0]===0){T[r][0]=1e-6;notes.push(`Zero in first column of s^${n-r}: replaced by a small ε`)}
+  }
+  const s=T.map(r=>Math.sign(r[0]));let ch=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])ch++;
+  return {T,ch,notes};
+}
+P(H("21.2.06 · Application","Routh–Hurwitz calculator")+`<p>Enter the characteristic equation. Sign changes in the first column = number of right-half-plane poles.</p><div class="in5"></div><div class="pre"></div><div class="tb"></div><div class="out"></div>`,
+root=>{
+  const box=$(root,".in5");box.innerHTML=["s⁴","s³","s²","s","1"].map((l,i)=>`<label>${l} <input class="num-in" type="number" step="any" value="${[0,1,6,8,10][i]}"></label> `).join("");
+  const ins=$$(box,"input");
+  function calc(){let a=ins.map(i=>+i.value||0);while(a.length&&a[0]===0)a.shift();
+    if(a.length<2){$(root,".tb").innerHTML="";$(root,".out").textContent="Enter at least a first-order equation.";return}
+    const n=a.length-1,{T,ch,notes}=routh(a),rt=roots(a),axis=rt.filter(r=>Math.abs(r[0])<1e-4),rhp=rt.filter(r=>r[0]>1e-4).length;
+    $(root,".tb").innerHTML=`<table>${T.map((r,i)=>`<tr><th>s^${n-i}</th>${r.map(x=>`<td>${Math.abs(x)===1e-6?"ε":+x.toPrecision(4)}</td>`).join("")}</tr>`).join("")}</table>`;
+    const repeated=axis.some((p,i)=>axis.some((q,j)=>i<j&&Math.hypot(p[0]-q[0],p[1]-q[1])<1e-2));
+    $(root,".out").innerHTML=`<b>${rhp||repeated?"UNSTABLE":axis.length?"MARGINALLY STABLE":"STABLE"}</b> · sign changes: ${ch}<br>Roots: ${rt.map(r=>`${f(r[0])}${Math.abs(r[1])>1e-4?(r[1]>0?" + j":" − j")+f(Math.abs(r[1])):""}`).join("; ")}${notes.length?"<br><small>"+notes.join(". ")+"</small>":""}`}
+  ins.forEach(i=>i.oninput=calc);
+  const pre=[[0,1,6,8,10],[0,1,6,8,48],[0,1,6,8,60],[1,2,3,4,5]];
+  seg(root,".pre",["Stable","Marginal","Unstable","4th order"],k=>{ins.forEach((x,i)=>x.value=pre[k][i]);calc()});calc();
+});
+
+const PL=[1,6,8,0]; // s(s+2)(s+4)
+P(H("21.2.06 · Root locus","How gain moves the poles")+`<div class="eq">G(s) = K / [s(s+2)(s+4)], unity feedback</div><canvas class="rl" width="640" height="420"></canvas><canvas class="st" width="640" height="250"></canvas><div class="s"></div><div class="out"></div><p class="box">Routh gives the limit: stable for 0 &lt; K &lt; 48.</p>`,
+root=>{
+  const v=sliders(root,".s",[["K","Gain K",0,80,.5,8]],draw),tr=[[],[],[]];let last=[[0,0],[-2,0],[-4,0]];
+  range(0,80,800).forEach(K=>{const rt=roots([1,6,8,K]);last=last.map((p,i)=>{let b=0,d=1e9;rt.forEach((r,j)=>{const q=Math.hypot(r[0]-p[0],r[1]-p[1]);if(q<d){d=q;b=j}});const r=rt.splice(b,1)[0];tr[i].push(r);return r})});
+  function draw(){const p=roots([1,6,8,v.K]);
+    plot($(root,".rl"),tr.map((t,i)=>({x:t.map(r=>r[0]),y:t.map(r=>r[1]),c:[C.a,C.c,C.d][i],w:3})),{x:[-7,2],y:[-4.5,4.5],xl:"real · imaginary (vertical)",marks:p.map(r=>({x:r[0],y:r[1],t:"x"}))});
+    const s=stepR([v.K],[1,6,8,v.K],12,360);
+    plot($(root,".st"),[{x:[0,12],y:[1,1],c:C.b,dash:1,w:2},{x:s.t,y:s.y}],{x:[0,12],y:[-.5,2.5],xl:"closed-loop step response"});
+    $(root,".out").innerHTML=v.K===0?"K = 0: poles sit on the open-loop poles.":`Poles: ${p.map(r=>`${f(r[0])}${Math.abs(r[1])>.001?(r[1]>0?"+j":"−j")+f(Math.abs(r[1])):""}`).join(", ")}<br><b>${v.K<48?"Stable":v.K===48?"Marginally stable (oscillates at √8 rad/s)":"UNSTABLE"}</b>`}
+  draw();
+});
+
+P(H("21.2.06 · Frequency domain","Bode margins")+`<div class="eq">K / [s(s+2)(s+4)]</div><canvas class="mg" width="640" height="270"></canvas><canvas class="ph" width="640" height="270"></canvas><div class="s"></div><div class="out"></div><p><b>Gain margin</b>: extra gain before instability. <b>Phase margin</b>: extra lag before instability.</p>`,
+root=>{
+  const v=sliders(root,".s",[["K","Gain K",1,100,1,8]],draw);
+  function draw(){const m=margins([v.K],PL),o={x:[.1,100],logx:1};
+    plot($(root,".mg"),[{x:m.w,y:m.mag}],{...o,y:[-100,50],title:"magnitude (dB)",marks:m.w180?[{x:m.w180,y:-m.gm}]:[]});
+    plot($(root,".ph"),[{x:[.1,100],y:[-180,-180],c:C.b,dash:1,w:2},{x:m.w,y:m.ph}],{...o,y:[-280,-80],title:"phase (°)",xl:"ω (rad/s), log scale",marks:m.wc?[{x:m.wc,y:m.pm-180,c:C.a}]:[]});
+    $(root,".out").innerHTML=`GM = <b>${f(m.gm,1)} dB</b> at ${f(m.w180)} rad/s<br>PM = <b>${f(m.pm,1)}°</b> at ${f(m.wc)} rad/s<br><b>${v.K<48?"Stable":v.K===48?"On the edge":"Unstable: negative margins"}</b>`}
+  draw();
+});
+
+P(H("21.2.06 · Frequency domain","Nyquist plot")+`<p>Plot G(jω) in the complex plane. Here G has no right-half-plane poles, so the closed loop is stable only if the curve does <b>not encircle −1</b>.</p><canvas width="640" height="460"></canvas><div class="s"></div><div class="out"></div>`,
+root=>{
+  const v=sliders(root,".s",[["K","Gain K",1,100,1,20]],draw);
+  function draw(){const w=range(-.8,2,500).map(e=>10**e),g=w.map(x=>cx.div([v.K,0],pval(PL,[0,x])));
+    plot($(root,"canvas"),[{x:g.map(p=>p[0]),y:g.map(p=>p[1])},{x:g.map(p=>p[0]),y:g.map(p=>-p[1]),dash:1,w:2}],{x:[-2.5,.8],y:[-2,2],xl:"Re G(jω) · Im vertical",marks:[{x:-1,y:0,t:"o"}]});
+    $(root,".out").innerHTML=`Crosses the real axis at <b>${f(-v.K/48)}</b><br>${v.K<48?"−1 is not encircled: stable.":v.K===48?"Passes through −1: marginal.":"−1 is encircled: unstable."}`}
+  draw();
+});
+
+P(H("21.2.06 · Application","Balance an inverted pendulum")+`<p>Like a rocket or a self-balancing scooter: unstable until feedback acts. Cart acceleration = Kp·θ + Kd·θ′.</p><canvas width="640" height="340"></canvas><div class="seg"><button class="on ct">Controller ON</button><button class="pu">Push ›</button><button class="pl2">‹ Push</button><button class="rs">Reset</button></div><div class="s"></div><div class="out"></div>`,
+root=>{
+  let th=.15,w=0,x=0,u=0,on=true,acc=0;
+  const v=sliders(root,".s",[["p","Kp",0,60,1,30],["d","Kd",0,20,.5,8]],note);
+  function note(){$(root,".out").innerHTML=!on?"Controller off: the upright position is unstable.":v.p<=9.81?"Kp is below g = 9.81: not enough to hold it up.":v.d===0?"Upright, but with no damping it keeps swinging. Add Kd.":"Stable: Kp &gt; 9.81 and Kd &gt; 0."}
+  $(root,".ct").onclick=e=>{on=!on;e.target.classList.toggle("on",on);e.target.textContent="Controller "+(on?"ON":"OFF");note()};
+  $(root,".pu").onclick=()=>w+=1.2;$(root,".pl2").onclick=()=>w-=1.2;$(root,".rs").onclick=()=>{th=.15;w=x=u=0};note();
+  root.tick=dt=>{for(let k=0;k<8;k++){const h=dt/8;acc=on&&Math.abs(th)<1.4?v.p*th+v.d*w:-.8*u;w+=(9.81*Math.sin(th)-acc*Math.cos(th)-.05*w)*h;th+=w*h;u+=acc*h;x+=u*h;if(Math.abs(th)>Math.PI/2){th=Math.sign(th)*Math.PI/2;w=0}}
+    const g=$(root,"canvas").getContext("2d"),px=((320+x*90)%640+640)%640;g.clearRect(0,0,640,340);g.fillStyle="#999";g.fillRect(0,290,640,6);g.fillStyle=C.a;g.fillRect(px-50,250,100,35);g.fillStyle=C.ink;[-30,30].forEach(o=>{g.beginPath();g.arc(px+o,285,10,0,7);g.fill()});
+    const ex=px+190*Math.sin(th),ey=250-190*Math.cos(th);g.strokeStyle=C.ink;g.lineWidth=8;g.beginPath();g.moveTo(px,250);g.lineTo(ex,ey);g.stroke();g.fillStyle=C.b;g.beginPath();g.arc(ex,ey,20,0,7);g.fill();g.font="24px system-ui";g.textAlign="left";g.fillText(`θ = ${f(th*180/Math.PI,1)}°`,12,28)};
+});
+P(H("21.2.06 · Practice","Stability check (2 h)")+Q("s³ + 2s² + 3s + 10 = 0 is…",["stable","marginal","unstable"],2,"For a cubic you need a2·a1 > a0 (with a3 = 1). 2×3 = 6 < 10.")+Q("On a root locus, branches start at…",["open-loop poles","open-loop zeros","the origin"],0,"At K = 0 the closed-loop poles equal the open-loop poles.")+Q("A larger positive phase margin usually means…",["more overshoot","better damping","instability"],1,"More margin, less oscillation."));
+
+</script><script>
+/* ---------- 21.2.07 ---------- */
+SEC("21.2.07 Compensation");
+P(H("21.2.07 · Need","Why gain alone is not enough")+`<div class="eq">G(s) = K / [s(s+1)]</div><p>We want a small ramp error <i>and</i> little overshoot. Move K and watch the two fight.</p><canvas width="640" height="300"></canvas><div class="s"></div><div class="out"></div><p class="box">A <b>compensator</b> adds poles and zeros to reshape the response so both can be met.</p>`,
+root=>{
+  const v=sliders(root,".s",[["K","Gain K",.5,40,.5,1]],draw);
+  function draw(){const r=stepR([v.K],[1,1,v.K],14,420),m=margins([v.K],[1,1,0]);
+    plot($(root,"canvas"),[{x:[0,14],y:[1,1],c:C.b,dash:1,w:2},{x:r.t,y:r.y}],{x:[0,14],y:[0,2],xl:"step response"});
+    $(root,".out").innerHTML=`Ramp error 1/K = <b>${f(1/v.K)}</b><br>Overshoot <b>${f(metrics(r,1).os,0)}%</b> · phase margin ${f(m.pm,0)}°`}
+  draw();
+});
+
+P(H("21.2.07 · Networks","Lead, lag and lag-lead")+`<div class="m"></div><svg viewBox="0 0 340 120"></svg><div class="eq"></div><canvas class="mg" width="640" height="230"></canvas><canvas class="ph" width="640" height="250"></canvas><div class="s"></div><div class="out"></div>`,
+root=>{
+  let m=0;const v=sliders(root,".s",[["a","Pole–zero ratio",1.5,20,.5,10],["T","Time constant T",.1,2,.1,1,"s"]],draw);
+  const R=(x,y,t)=>`<rect x="${x}" y="${y}" width="44" height="14"/><text x="${x+22}" y="${y-4}">${t}</text>`,Cp=(x,y,t)=>`<path class="w" d="M${x} ${y-10}V${y+10}M${x+9} ${y-10}V${y+10}"/><text x="${x+4}" y="${y-14}">${t}</text>`;
+  const shunt=`<path class="w" d="M20 100H320M250 40V55"/>`;
+  const NET=[ // lead: R1 parallel C in series, R2 to ground
+    `<path class="w" d="M20 40H90M90 24V56M90 56H118M162 56H190V24M90 24H136M145 24H190M190 40H320M250 40V60M250 76V100M20 100H320"/>${R(118,49,"")}<text x="140" y="75">R1</text>${Cp(136,24,"C")}<rect x="243" y="60" width="14" height="16"/><text x="272" y="72">R2</text>`,
+    // lag: series R1, shunt R2 + C
+    `<path class="w" d="M20 40H100M144 40H320M250 40V50M250 68V78M236 78H264M236 87H264M250 87V100M20 100H320"/>${R(100,33,"R1")}<rect x="243" y="50" width="14" height="18"/><text x="272" y="63">R2</text><text x="278" y="88">C</text>`,
+    // lag-lead: (R1 || C1) series, then R2 + C2 shunt
+    `<path class="w" d="M20 40H90M90 24V56M90 56H118M162 56H190V24M90 24H136M145 24H190M190 40H320M250 40V50M250 68V78M236 78H264M236 87H264M250 87V100M20 100H320"/>${R(118,49,"")}<text x="140" y="75">R1</text>${Cp(136,24,"C1")}<rect x="243" y="50" width="14" height="18"/><text x="272" y="63">R2</text><text x="280" y="88">C2</text>`];
+  seg(root,".m",["Lead","Lag","Lag-lead"],i=>{m=i;draw()});
+  function draw(){const {a,T}=v;$(root,"svg").innerHTML=NET[m]+`<text x="24" y="32">Vi</text><text x="312" y="32">Vo</text>`;
+    const lead=[[T,1],[T,a]],lag=[[T,1],[a*T,1]];
+    const [n,d]=m===0?lead:m===1?lag:[pmul([T/a,1],[10*T,1]),pmul([T/a/a,1],[10*a*T,1])];
+    $(root,".eq").innerHTML=["(1 + Ts) / (α + Ts)","(1 + Ts) / (1 + βTs)","lag section × lead section"][m];
+    const r=margins(n,d);plot($(root,".mg"),[{x:r.w,y:r.mag}],{x:[.01,100],logx:1,y:[-30,5],title:"magnitude (dB)"});
+    plot($(root,".ph"),[{x:r.w,y:r.ph}],{x:[.01,100],logx:1,y:[-90,90],title:"phase (°)",xl:"ω (rad/s)"});
+    const phi=Math.asin((a-1)/(a+1))*180/Math.PI;
+    $(root,".out").innerHTML=m===0?`<b>Lead</b>: adds up to <b>+${f(phi,0)}°</b> near ω = ${f(Math.sqrt(a)/T)}. Faster, better damped.`:m===1?`<b>Lag</b>: cuts high-frequency gain by ${f(20*Math.log10(a),1)} dB (lag up to −${f(phi,0)}°). Lets you raise low-frequency gain for accuracy.`:`<b>Lag-lead</b>: phase lag at low frequency, lead at high frequency. Improves accuracy and speed together.`}
+  draw();
+});
+
+P(H("21.2.07 · Design","Design a compensator")+`<p>Plant 10/[s(s+1)] (ramp error 0.1). Target: phase margin ≥ 45°.</p><div class="m"></div><canvas width="640" height="330"></canvas><div class="s1"></div><div class="s2" hidden></div><div class="seg"><button class="ap">Apply worked design</button></div><div class="out"></div><div class="box how"></div>`,
+root=>{
+  let m=0;const a=sliders(root,".s1",[["a","Lead ratio α (1 = none)",1,10,.1,1],["T","T",.02,.6,.01,.12,"s"]],draw),b=sliders(root,".s2",[["b","Lag ratio β (1 = none)",1,20,.1,1],["T","T",1,30,.1,12.3,"s"]],draw);
+  const HOW=["<b>Lead:</b> PM is about 18°. Extra phase needed ≈ 45 − 18 + 8 = 35°. α = (1+sin35°)/(1−sin35°) ≈ 3.7. Place the peak at the new crossover (≈4.3 rad/s): T = 1/(ω√α) ≈ 0.12 s. Network: (1+αTs)/(1+Ts), with an amplifier making up the passive loss.","<b>Lag:</b> find where the plant phase is −129° (−180 + 45 + 6): ω ≈ 0.81. Gain there is about 9.6, so β = 9.6. Put the zero a decade below: T = 12.3 s. Network: (1+Ts)/(1+βTs)."];
+  seg(root,".m",["Lead","Lag"],i=>{m=i;$(root,".s1").hidden=!!i;$(root,".s2").hidden=!i;draw()});
+  $(root,".ap").onclick=()=>{if(m===0){a.set_a(3.7);a.set_T(.12)}else{b.set_b(9.6);b.set_T(12.3)}draw()};
+  function draw(){const c=m===0?[[a.a*a.T,1],[a.T,1]]:[[b.T,1],[b.b*b.T,1]];
+    const num=pmul([10],c[0]),den=pmul([1,1,0],c[1]),T=m?30:8,u=stepR([10],[1,1,10],T,480),k=stepR(...unity(num,den),T,480),mg=margins(num,den);
+    plot($(root,"canvas"),[{x:[0,T],y:[1,1],c:C.d,dash:1,w:2},{x:u.t,y:u.y,c:C.b,w:2},{x:k.t,y:k.y}],{x:[0,T],y:[0,2],xl:"time (s)",title:"orange: before · green: after"});
+    $(root,".out").innerHTML=`PM: 18° → <b>${f(mg.pm,0)}°</b> · crossover ${f(mg.wc)} rad/s<br>Overshoot: ${f(metrics(u,1).os,0)}% → <b>${f(metrics(k,1).os,0)}%</b>`;$(root,".how").innerHTML=HOW[m]}
+  draw();
+});
+
+P(H("21.2.07 · PID lab","Tune a PID controller (2 h)")+`<p>Plant 1/(s+1)³. A load disturbance (−0.5) hits at t = 15 s.</p><canvas class="y" width="640" height="300"></canvas><canvas class="u" width="640" height="200"></canvas><div class="pre"></div><div class="s"></div><div class="out"></div>`,
+root=>{
+  const v=sliders(root,".s",[["p","Kp",0,10,.1,2],["i","Ki",0,4,.05,0],["d","Kd",0,6,.1,0]],draw);
+  seg(root,".pre",["P","PI","PID"],k=>{const s=[[2,0,0],[2,.8,0],[4,2,2.5]][k];v.set_p(s[0]);v.set_i(s[1]);v.set_d(s[2]);draw()});
+  function draw(){const Tf=.05,P3=[1,3,3,1];
+    const nc=v.i?[v.p*Tf+v.d,v.p+v.i*Tf,v.i]:[v.p*Tf+v.d,v.p],dc=v.i?[Tf,1,0]:[Tf,1],cl=padd(pmul(dc,P3),nc);
+    const r=lsim(nc,cl,()=>1,30,600),d=lsim(dc,cl,t=>t>=15?-.5:0,30,600),ur=lsim(pmul(nc,P3),cl,()=>1,30,600),ud=lsim(nc,cl,t=>t>=15?-.5:0,30,600);
+    const y=r.y.map((a,k)=>a+d.y[k]),u=ur.y.map((a,k)=>a-ud.y[k]),ok=roots(cl).every(z=>z[0]<-1e-4);
+    plot($(root,".y"),[{x:[0,30],y:[1,1],c:C.b,dash:1,w:2},{x:r.t,y}],{x:[0,30],y:[-.2,2.2],title:"output y"});
+    plot($(root,".u"),[{x:r.t,y:u,c:C.c,w:3}],{x:[0,30],y:[-2,8],title:"control signal u",xl:"time (s)"});
+    $(root,".out").innerHTML=ok?`Error just before the disturbance: <b>${f(1-y[298],3)}</b> · at 30 s: ${f(1-y[600],3)}<br>Peak control effort ${f(Math.max(...u),1)}`:"<b>UNSTABLE</b>: reduce the gains."}
+  draw();
+});
+
+/* ---------- 21.2.08 ---------- */
+SEC("21.2.08 Analogue Computing");
+const op=(x,y,t)=>`<path d="M${x} ${y-16}L${x+34} ${y}L${x} ${y+16}Z" fill="#0f6b6618" stroke="#0f6b66"/><text x="${x+12}" y="${y+4}">${t}</text>`;
+P(H("21.2.08 · Simulation","Op-amp building blocks")+`<p>An analogue computer solves equations with voltages. Its blocks invert the sign.</p><div class="m"></div><div class="eq"></div><canvas width="640" height="340"></canvas><div class="s"></div><div class="out"></div>`,
+root=>{
+  let m=0;const v=sliders(root,".s",[["v1","Input 1",-5,5,.5,2,"V"],["v2","Input 2 (summer)",-5,5,.5,1,"V"],["g","Gain Rf/R, or 1/RC",.1,5,.1,1]],draw);
+  seg(root,".m",["Scale","Summer","Integrator"],i=>{m=i;draw()});
+  function draw(){const t=range(0,10,300),inp=t.map(s=>s<5?v.v1:-v.v1);let y;
+    if(m===2){let z=0;y=t.map((s,i)=>{if(i)z=clamp(z-v.g*inp[i-1]/30,-10,10);return z})}else y=t.map((s,i)=>clamp(-v.g*(inp[i]+(m===1?v.v2:0)),-10,10));
+    $(root,".eq").innerHTML=["Vo = −(Rf/R)·V1","Vo = −(Rf/R)·(V1 + V2)","Vo = −(1/RC)∫V1 dt"][m];
+    plot($(root,"canvas"),[{x:t,y:inp,c:C.b,dash:1},{x:t,y}],{x:[0,10],y:[-11,11],xl:"time (s)",title:"orange: V1 · green: Vo"});
+    $(root,".out").innerHTML=y.some(a=>Math.abs(a)>=10)?"<b>Saturated</b> at the ±10 V supply limit. The answer is now wrong.":m===2?"A square wave in gives a triangle wave out.":`First half: Vo = <b>${f(y[0])} V</b>`}
+  draw();
+});
+
+P(H("21.2.08 · Solving problems","Patch up x″ + a·x′ + b·x = F")+`<ol><li>Solve for the highest derivative: x″ = F − a·x′ − b·x</li><li>Integrate it twice to get −x′, then x</li><li>Feed signals back through coefficient pots</li></ol>
+<svg viewBox="0 0 340 170"><path class="w" d="M6 45H50M84 45H150M184 45H304M118 45V100H74M54 100H30V53H50M284 45V145H230M196 145H175M155 145H18V37H50"/>${op(50,45,"∫")}${op(150,45,"∫")}<rect x="54" y="92" width="20" height="16"/><text x="64" y="120">a</text><path d="M230 129L196 145L230 161Z" fill="#0f6b6618" stroke="#0f6b66"/><text x="218" y="149">−1</text><rect x="155" y="137" width="20" height="16"/><text x="165" y="165">b</text><text x="20" y="28">F</text><text x="117" y="36">−x′</text><text x="300" y="36">x</text></svg>
+<canvas width="640" height="320"></canvas><div class="s"></div><div class="out"></div>`,
+root=>{
+  const v=sliders(root,".s",[["a","Pot a",0,5,.1,1],["b","Pot b",.5,10,.5,4],["F","Forcing F",0,8,.5,4,"V"]],draw);
+  function draw(){const x=lsim([1],[1,v.a,v.b],()=>v.F,12,360),xd=lsim([1,0],[1,v.a,v.b],()=>v.F,12,360),xdd=x.y.map((q,i)=>v.F-v.a*xd.y[i]-v.b*q);
+    plot($(root,"canvas"),[{x:x.t,y:xdd,c:C.c,w:2},{x:x.t,y:xd.y,c:C.b,w:3},{x:x.t,y:x.y}],{x:[0,12],xl:"time (s)",title:"purple x″ · orange x′ · green x"});
+    $(root,".out").innerHTML=`Steady state x = F/b = <b>${f(v.F/v.b)} V</b><br>ζ = ${f(v.a/(2*Math.sqrt(v.b)))}`}
+  draw();
+});
+
+P(H("21.2.08 · Scaling","Fit the problem into ±10 V")+`<div class="eq">x″ + x′ + 4x = 200 (x in mm)</div><p>Unscaled, x would need about 70 V. Choose <b>amplitude scales</b> (volts per unit) and a <b>time scale</b>.</p><canvas width="640" height="320"></canvas><div class="s"></div><div class="out"></div><p class="box">Rule: scale = 10 V / expected maximum. Time scaling τ = βt changes each integrator gain by 1/β, not the voltages.</p>`,
+root=>{
+  const v=sliders(root,".s",[["x","Position scale Sx",.02,.5,.01,.5,"V/mm"],["v","Velocity scale Sv",.02,.5,.01,.1,"V per mm/s"],["b","Time scale β",.5,10,.5,1]],draw);
+  function draw(){let x=0,u=0,clip=false,px=0,pu=0;const t=[],X=[],U=[],h=.002;
+    for(let i=0;i<=4000;i++){if(i%10===0){t.push(i*h*v.b);X.push(x);U.push(u)}
+      let nx=x+h*v.x/v.v*u,nu=u+h*(v.v*200-u-4*v.v/v.x*x);if(Math.abs(nx)>10||Math.abs(nu)>10)clip=true;x=clamp(nx,-10,10);u=clamp(nu,-10,10);px=Math.max(px,Math.abs(x));pu=Math.max(pu,Math.abs(u))}
+    plot($(root,"canvas"),[{x:[0,80],y:[10,10],c:C.b,dash:1,w:2},{x:[0,80],y:[-10,-10],c:C.b,dash:1,w:2},{x:t,y:U,c:C.c,w:3},{x:t,y:X}],{x:[0,8*v.b],y:[-12,12],xl:"machine time (s)",title:"green: Sx·x · purple: Sv·x′"});
+    $(root,".out").innerHTML=`Peaks: ${f(px,1)} V and ${f(pu,1)} V · run takes <b>${f(8*v.b,0)} s</b><br><b>${clip?"OVERLOAD: an amplifier clipped. Reduce a scale.":Math.min(px,pu)<3?"No overload, but a signal is small: noise will hurt accuracy.":"Well scaled."}</b>`}
+  draw();
+});
+P(H("21.2.08 · Practice","Analogue check (2 h)")+`<p>Lab: patch the second-order equation and view x on an oscilloscope. Change pot a and watch the damping.</p>`+Q("An inverting integrator with a constant +1 V input gives…",["a falling ramp","a rising ramp","a constant −1 V"],0,"Vo = −(1/RC)∫V dt.")+Q("The maximum of x is 50 mm. A good scale Sx is…",["2 V/mm","0.2 V/mm","0.02 V/mm"],1,"10 V / 50 mm = 0.2 V/mm.")+Q("Why integrators, not differentiators?",["they amplify less noise","they are cheaper to buy","they need no power"],0,"Differentiation magnifies high-frequency noise."));
+
+/* ---------- 21.2.09 ---------- */
+SEC("21.2.09 Servo Systems");
+P(H("21.2.09 · Types","What is a servo system?")+`<p>A <b>servo</b> is a feedback system whose output is a mechanical position, speed or acceleration that follows a command.</p><table><tr><th>By</th><th>Types</th></tr><tr><td>Controlled variable</td><td>Position, velocity, torque</td></tr><tr><td>Power</td><td>DC, AC, hydraulic, pneumatic</td></tr><tr><td>Signals</td><td>Analogue, digital</td></tr></table><table><tr><th>Drive</th><th>Strength</th><th>Typical use</th></tr><tr><td>DC</td><td>Simple speed control</td><td>Small robots</td></tr><tr><td>AC (brushless)</td><td>Efficient, low upkeep</td><td>CNC machines</td></tr><tr><td>Hydraulic</td><td>Very high force</td><td>Excavators, aircraft</td></tr><tr><td>Pneumatic</td><td>Fast, clean</td><td>Packaging lines</td></tr></table><h3>Parts</h3><p>Command input → error detector (e.g. potentiometer pair) → amplifier → servomotor → gears and load → position sensor (potentiometer, encoder, synchro) back to the detector.</p>`);
+
+P(H("21.2.09 · Operation and characteristics","Drive a position servo")+`<p><b>Set the target</b> and see the arm follow. Add load, velocity feedback or a deadband.</p><canvas class="an" width="640" height="330"></canvas><canvas class="pl" width="640" height="240"></canvas><div class="seg"><button class="st">Jump target</button></div><div class="s"></div><div class="out"></div>`,
+root=>{
+  let th=0,w=0,t=0,acc=0,hist=[[0,0,90]];
+  const v=sliders(root,".s",[["r","Target angle",-150,150,5,90,"°"],["K","Amplifier gain K",1,40,1,10],["v","Velocity (tacho) feedback Kv",0,10,.5,1],["L","Load torque",0,200,10,0],["d","Deadband",0,20,1,0,"°"]]);
+  $(root,".st").onclick=()=>v.set_r(v.r>0?-90:90);
+  root.tick=dt=>{const h=dt/10;for(let i=0;i<10;i++){let e=v.r-th;e=Math.abs(e)<v.d?0:e-Math.sign(e)*v.d;w+=(v.K*e-(1+v.v)*w-v.L)*h;th+=w*h}
+    t+=dt;acc+=dt;if(acc>.05){acc=0;hist.push([t,th,v.r]);while(hist[0][0]<t-8)hist.shift()}
+    const g=$(root,".an").getContext("2d");g.clearRect(0,0,640,330);g.lineWidth=3;g.strokeStyle="#bbb";g.beginPath();g.arc(320,170,140,0,7);g.stroke();
+    const arm=(a,col,wd,dash)=>{const q=a*Math.PI/180;g.strokeStyle=col;g.lineWidth=wd;g.setLineDash(dash?[10,8]:[]);g.beginPath();g.moveTo(320,170);g.lineTo(320+135*Math.sin(q),170-135*Math.cos(q));g.stroke();g.setLineDash([])};
+    arm(v.r,C.b,5,1);arm(th,C.a,14);g.fillStyle=C.ink;g.beginPath();g.arc(320,170,18,0,7);g.fill();g.font="24px system-ui";g.textAlign="left";g.fillText(`θ ${f(th,1)}°`,12,28);g.fillText(`error ${f(v.r-th,1)}°`,12,58);
+    plot($(root,".pl"),[{x:hist.map(p=>p[0]),y:hist.map(p=>p[2]),c:C.b,dash:1},{x:hist.map(p=>p[0]),y:hist.map(p=>p[1])}],{x:[Math.max(0,t-8),Math.max(8,t)],y:[-200,200],xl:"time (s)"});
+    const z=(1+v.v)/(2*Math.sqrt(v.K));
+    $(root,".out").innerHTML=`ζ = <b>${f(z)}</b> · expected offset from load = Td/K = <b>${f(v.L/v.K,1)}°</b><br>${v.d?"Deadband lets the arm rest anywhere within a range of error.":z<.5?"Oscillatory: add velocity feedback.":"Well damped."}`};
+});
+
+P(H("21.2.09 · Applications","Antenna tracking a satellite")+`<p>The target moves steadily at 5°/s (a ramp). A simple position servo lags behind.</p><canvas width="640" height="320"></canvas><div class="seg"><button class="ig">Add integral action</button></div><div class="s"></div><div class="out"></div><h3>Where servos work</h3><ul><li>Radar and satellite antennas</li><li>Robot joints and CNC axes</li><li>Aircraft control surfaces and ship steering</li><li>Camera focus and disk drives</li></ul>`,
+root=>{
+  let ig=false;const v=sliders(root,".s",[["K","Gain K",2,30,1,8],["v","Velocity feedback Kv",0,8,.5,3]],draw);
+  $(root,".ig").onclick=e=>{ig=!ig;e.target.classList.toggle("on",ig);draw()};
+  function draw(){const Ki=ig?v.K*.5:0,n=ig?[v.K,Ki]:[v.K],d=ig?[1,1+v.v,v.K,Ki]:[1,1+v.v,v.K];
+    const ok=isStable(d),r=lsim(n,d,t=>5*t,15,450),e=r.t.map((t,i)=>5*t-r.y[i]);
+    plot($(root,"canvas"),[{x:r.t,y:r.t.map(t=>5*t),c:C.b,dash:1},{x:r.t,y:r.y},{x:r.t,y:e,c:C.c,w:3}],{x:[0,15],y:[-10,90],xl:"time (s) · degrees",title:"target · antenna · purple: error"});
+    $(root,".out").innerHTML=!ok?"<b>Unstable</b>: add velocity feedback.":ig?"Integral action makes this a type 2 system: the ramp error goes to <b>zero</b>.":`Following error = 5(1+Kv)/K = <b>${f(5*(1+v.v)/v.K)}°</b>`}
+  draw();
+});
+P(H("21.2.09 · Practice","Servo check (2 h)")+`<p>Lab: on a trainer kit, raise the gain until the shaft oscillates, then add tacho feedback.</p>`+Q("Velocity feedback in a position servo mainly…",["adds damping","removes load offset","adds power"],0,"It opposes fast motion.")+Q("To reduce the offset caused by a load torque, you can…",["raise K or add integral action","widen the deadband","remove the sensor"],0,"Offset is Td/K, and integral action removes it."));
+
+SEC("Summary");
+P(H("The whole unit","Summary")+`<ul><li><b>Overview:</b> feedback measures and corrects.</li><li><b>Diagrams:</b> block reduction and Mason give the same transfer function.</li><li><b>Modelling:</b> physics becomes G(s).</li><li><b>Performance:</b> ζ and ωn shape the response.</li><li><b>Stability:</b> closed-loop poles belong in the left half-plane.</li><li><b>Compensation:</b> reshape the loop to meet targets.</li><li><b>Analogue computing:</b> integrators solve differential equations; scale them.</li><li><b>Servos:</b> feedback applied to motion.</li></ul><button data-go="1">Back to contents</button>`);
+
+</script><script>
+const book=$(document,"#book"),N=PAGES.length,prev=$(document,"#prev"),next=$(document,"#next"),jump=$(document,"#jump");
+let cur=0,wide=null,leaves=[];
+const els=PAGES.map((p,i)=>{const d=document.createElement("div");d.className="pg";d.innerHTML=`<div class="in">${p.html}</div>${i?`<span class="num">${i}</span>`:""}${i&&i%2===0?`<span class="wm">Eng. Isaac Mwondi</span>`:""}`;return d});
+PAGES.forEach((p,i)=>{if(p.init){try{p.init(els[i])}catch(e){console.error("page "+i,e)}}});
+SECTIONS.forEach(([n,i])=>jump.add(new Option(n,i)));
+jump.onchange=()=>go(+jump.value);
+function build(){
+  wide=innerWidth>800;book.innerHTML="";leaves=[];
+  const per=wide?2:1;
+  for(let i=0;i<N;i+=per){
+    const l=document.createElement("div");l.className="leaf";
+    for(let s=0;s<per;s++){const fc=document.createElement("div");fc.className="face"+(s?" back":"")+(i+s===0?" cover":"");if(els[i+s])fc.append(els[i+s]);l.append(fc)}
+    book.append(l);leaves.push(l);
+  }
+  size();show();
+}
+function size(){
+  const h=Math.max(460,Math.min(720,innerHeight-80)),pw=wide?Math.min(470,(innerWidth-40)/2):Math.min(460,innerWidth-24);
+  book.style.setProperty("--pw",pw+"px");book.style.setProperty("--h",h+"px");book.style.setProperty("--w",(wide?pw*2:pw)+"px");
+}
+const visiblePages=()=>wide?(cur?[cur,cur+1]:[0]).filter(i=>i<N):[cur];
+function show(){
+  const k=wide?Math.ceil(cur/2):cur,n=leaves.length;
+  leaves.forEach((l,i)=>{
+    const done=i<k;
+    l.style.transform=`translateZ(${done?i*.5:(n-i)*.5}px) rotateY(${done?-180:0}deg)`;
+    l.style.zIndex=done?i:n-i;
+    l.style.visibility=(wide?(i>=k-2&&i<=k+1):(i===k||i===k+1))?"visible":"hidden";
+    l.style.opacity=(!wide&&done)?0:1;
+    l.inert=wide?!(i===k||i===k-1):i!==k;
+  });
+  book.style.transform=`rotateX(3deg) translateX(${wide&&k===0?"-25%":wide&&k===n&&N%2===0?"25%":"0"})`;
+  prev.disabled=cur===0;next.disabled=wide?cur>=N-1:cur===N-1;
+  const last=Math.max(...visiblePages());
+  jump.value=SECTIONS.filter(s=>s[1]<=last).pop()[1];
+}
+function go(p){cur=clamp(p,0,N-1);if(wide&&cur&&cur%2===0)cur--;visiblePages().forEach(i=>{$(els[i],".in").scrollTop=0});show()}
+const step=d=>go(wide?(d>0?(cur?cur+2:1):cur-2):cur+d);
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+addEventListener("keydown",e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+let sx=null,sy;
+book.addEventListener("pointerdown",e=>{sx=e.target.closest("input,canvas,select,.nosw")?null:e.clientX;sy=e.clientY});
+addEventListener("pointercancel",()=>{sx=null});
+addEventListener("pointerup",e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.7)step(dx<0?1:-1)});
+book.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.go){b.dataset.go==="next"?step(1):go(SECTIONS[+b.dataset.go][1])}
+  else if(b.matches(".q .opt")){const q=b.closest(".q"),ok=+b.dataset.i===+q.dataset.a;$$(q,".opt").forEach(x=>x.classList.remove("ok","no"));b.classList.add(ok?"ok":"no");$(q,".fb").textContent=ok?"Correct. "+q.dataset.w:"Not quite, try again."}
+});
+addEventListener("resize",()=>{if((innerWidth>800)!==wide){build();go(cur)}else size()});
+build();
+// Animate only the pages on screen.
+let prevT=performance.now();
+requestAnimationFrame(function frame(t){
+  const dt=Math.min(.05,(t-prevT)/1000);prevT=t;
+  visiblePages().forEach(i=>els[i].tick&&els[i].tick(dt));
+  requestAnimationFrame(frame);
+});
+
+</script>
+</body></html>
