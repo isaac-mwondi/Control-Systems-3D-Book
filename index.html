@@ -87,7 +87,7 @@ details.wt-eng summary{cursor:pointer;font-weight:700;color:var(--acc)}
 @media(max-width:390px){.wt-loop.rm{grid-template-columns:repeat(2,1fr)}}
 
 .ca-lab{border:1px solid #e4c5ad;border-radius:14px;background:linear-gradient(180deg,#fff8f1,#f7f0e7);padding:9px;margin:8px 0;box-shadow:0 5px 16px #8a4a2520}
-.ca-modes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:5px 0 8px}
+.ca-modes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:5px 0 8px}
 .ca-modes button{border-radius:12px;padding:7px 3px;font-weight:750;background:#fffaf5;border-color:#d9a17c;color:#8a3e1c}
 .ca-modes button.on,.ca-actions button.on{background:#b4521e;color:#fff;border-color:#b4521e}
 .ca-say{min-height:2.8em;font-weight:600;color:#77401f;margin:4px 0 7px}
@@ -112,7 +112,7 @@ details.wt-eng summary{cursor:pointer;font-weight:700;color:var(--acc)}
 .ca-loop small{display:block;text-transform:uppercase;color:#b4521e;font-size:9px;font-weight:800}
 .ca-loop b{display:block;font-size:11px;color:#49372c}
 .ca-loop span{font-size:10px;color:#8a624b}
-@media(max-width:430px){.ca-readings{grid-template-columns:repeat(2,1fr)}.ca-gains{grid-template-columns:1fr}.ca-loop{grid-template-columns:repeat(2,1fr)}.ca-controls{grid-template-columns:1fr}}
+@media(max-width:430px){.ca-modes{grid-template-columns:repeat(4,minmax(0,1fr))}.ca-readings{grid-template-columns:repeat(2,1fr)}.ca-gains{grid-template-columns:1fr}.ca-loop{grid-template-columns:repeat(2,1fr)}.ca-controls{grid-template-columns:1fr}}
 
 .pr-lab{border:1px solid #dfc7b4;border-radius:14px;background:linear-gradient(180deg,#fffaf5,#f5eee6);padding:10px;margin:10px 0;box-shadow:0 5px 16px #8a4a2518}
 .pr-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#70442b;margin:2px 2px 8px}
@@ -725,129 +725,127 @@ P(H("21.2.01 · Basic terminology","Signals and variables in a control system")+
 <div class="box"><b>Worked example — tank level control</b><p>Required level SP = 1.50 m; measured level PV = 1.35 m.</p><p>Error: e = 1.50 − 1.35 = <b>+0.15 m</b>. The positive error indicates that the measured level is below the target, so the controller should command an action that increases the level (subject to the chosen control strategy and actuator limits).</p></div>
 <p class="cite">Course source: supplied <i>Control Systems 1.1</i> notes, p. 2. Terminology aligned with Ogata (2010) and Nise (2020).</p>`);
 
-P(H("21.2.01 · Types of control action","How a controller responds to error")+`<p>The controller determines how the system reacts to the error. The five common forms of control action are demonstrated below using the same water-tank process. Select a controller, change the target or water demand, and observe the actuator and tank response.</p>
-<table><tr><th>Control action</th><th>Controller relationship</th><th>Typical role</th></tr><tr><td><b>On–Off</b></td><td>Actuator switches fully ON or OFF.</td><td>Simple regulation with a switching band.</td></tr><tr><td><b>Proportional (P)</b></td><td>u<sub>P</sub>(t) = K<sub>p</sub>e(t)</td><td>Action proportional to present error.</td></tr><tr><td><b>Integral (I)</b></td><td>u<sub>I</sub>(t) = K<sub>i</sub>∫e(t)dt</td><td>Accumulates error; can remove steady-state offset.</td></tr><tr><td><b>Derivative (D)</b></td><td>u<sub>D</sub>(t) = K<sub>d</sub>de(t)/dt</td><td>Responds to error rate; can add damping.</td></tr><tr><td><b>PID</b></td><td>u(t) = K<sub>p</sub>e + K<sub>i</sub>∫e dt + K<sub>d</sub>de/dt</td><td>Combines present, accumulated and changing error.</td></tr></table>
+P(H("21.2.01 · Types of control action","How a controller responds to error")+`<p>The controller determines how the system reacts to the error. Explore the same water-tank process with On–Off, P, I, D, PI, PD and PID control. The tank animation, pump flow and response graph use one shared physical model so the effect of each controller is visible.</p>
+<table><tr><th>Action</th><th>Controller relationship</th><th>Typical behaviour</th></tr><tr><td><b>On–Off</b></td><td>u = 0 or 100%</td><td>Switches at lower and upper thresholds; level cycles around the target.</td></tr><tr><td><b>P</b></td><td>u<sub>P</sub> = K<sub>p</sub>e</td><td>Responds to present error; generally leaves a steady-state offset under load.</td></tr><tr><td><b>I</b></td><td>u<sub>I</sub> = K<sub>i</sub>∫e dt</td><td>Accumulates error and can remove steady-state offset; may be slow or oscillatory.</td></tr><tr><td><b>D</b></td><td>u<sub>D</sub> = K<sub>d</sub>de/dt</td><td>Responds to rate of change; adds anticipatory damping but cannot independently establish the required steady pump flow.</td></tr><tr><td><b>PI</b></td><td>u = K<sub>p</sub>e + K<sub>i</sub>∫e dt</td><td>Common process controller; combines responsive correction with zero steady-state offset for constant loads.</td></tr><tr><td><b>PD</b></td><td>u = K<sub>p</sub>e + K<sub>d</sub>de/dt</td><td>Improves damping and transient response; does not eliminate constant-load offset by itself.</td></tr><tr><td><b>PID</b></td><td>u = K<sub>p</sub>e + K<sub>i</sub>∫e dt + K<sub>d</sub>de/dt</td><td>Combines error correction, offset removal and damping.</td></tr></table>
 <div class="eq">u(t) = K<sub>p</sub>e(t) + K<sub>i</sub>∫e(t)dt + K<sub>d</sub> de(t)/dt</div>
 <div class="box"><b>Numerical illustration — proportional action</b><p>Let K<sub>p</sub> = 3 controller-units per error-unit and e = 2 error-units. Then u<sub>P</sub> = 3 × 2 = <b>6 controller-units</b>. Doubling the error doubles the proportional contribution when K<sub>p</sub> is unchanged.</p></div>
 <p><b>Important distinction:</b> P, I and D describe how a controller calculates its command. Open-loop and closed-loop describe whether measured output is fed back and used to correct the system.</p>
-<h3>Interactive control-action laboratory</h3>
-<p>Use the same tank and pump for every controller. The orange elements identify the controller command and its contribution; the green line is the target level.</p>
+<h3>Interactive water-tank control laboratory</h3>
+<p>The tank water surface moves continuously as the pump fills it and the outlet demand drains it. The dashed green line is the setpoint; the shaded band is the On–Off hysteresis zone. The inlet stream becomes stronger as pump output increases.</p>
 <div class="ca-lab">
-  <div class="ca-modes" role="group" aria-label="Select control action"><button class="on" data-ca="0">On–Off</button><button data-ca="1">P</button><button data-ca="2">I</button><button data-ca="3">D</button><button data-ca="4">PID</button></div>
+  <div class="ca-modes" role="group" aria-label="Select control action"><button class="on" data-ca="0">On–Off</button><button data-ca="1">P</button><button data-ca="2">I</button><button data-ca="3">D</button><button data-ca="4">PI</button><button data-ca="5">PD</button><button data-ca="6">PID</button></div>
   <p class="ca-say" aria-live="polite">On–Off control switches the pump at the two level thresholds.</p>
-  <canvas class="ca-scene wt-scene" width="1280" height="840" role="img" aria-label="Animated water tank, pump and house showing the selected control action"></canvas>
-  <div class="ca-readings"><div><small>Tank level</small><b class="ca-level">50.0%</b></div><div><small>Target</small><b class="ca-target">70%</b></div><div><small>Error</small><b class="ca-error">+20.0%</b></div><div><small>Pump command</small><b class="ca-command">50%</b></div></div>
+  <canvas class="ca-scene wt-scene" width="960" height="620" role="img" aria-label="Animated water tank with changing water level, pump inlet flow, household outlet and setpoint"></canvas>
+  <div class="ca-readings"><div><small>Tank level</small><b class="ca-level">50.0%</b></div><div><small>Target</small><b class="ca-target">70%</b></div><div><small>Error</small><b class="ca-error">+20.0%</b></div><div><small>Pump command</small><b class="ca-command">30%</b></div></div>
   <div class="ca-controls">
     <div class="ca-control"><label>Target level <b class="ca-spval">70%</b></label><input class="ca-sp" type="range" min="35" max="85" value="70"></div>
     <div class="ca-control"><label>Water demand <b class="ca-demval">30%</b></label><input class="ca-demand" type="range" min="10" max="55" value="30"></div>
   </div>
   <div class="ca-gains"><div class="ca-gain"><label>Proportional gain Kp <b class="ca-kpval">1.8</b></label><input class="ca-kp" type="range" min="0.2" max="4" step="0.1" value="1.8"></div><div class="ca-gain"><label>Integral gain Ki <b class="ca-kival">0.08</b></label><input class="ca-ki" type="range" min="0" max="0.3" step="0.01" value="0.08"></div><div class="ca-gain"><label>Derivative gain Kd <b class="ca-kdval">0.15</b></label><input class="ca-kd" type="range" min="0" max="1" step="0.05" value="0.15"></div></div>
-  <div class="ca-actions"><button class="ca-disturb">＋ Increase demand</button><button class="ca-reset">↻ Reset experiment</button><button class="ca-compare">Compare all controllers</button></div>
-  <canvas class="ca-graph" width="1280" height="480" role="img" aria-label="Graph comparing tank level response against target over time"></canvas>
+  <div class="ca-actions"><button class="ca-disturb">＋ Increase demand</button><button class="ca-reset">↻ Reset experiment</button><button class="ca-compare">Compare all 7 controllers</button></div>
+  <canvas class="ca-graph" width="960" height="360" role="img" aria-label="Live graph of tank level against target over time, with controller comparison option"></canvas>
   <div class="ca-output" aria-live="polite"></div>
-  <div class="ca-loop"><div data-ca-part="sensor"><small>Measurement</small><b>Level sensor</b><span class="ca-sensor">50.0%</span></div><div data-ca-part="controller"><small>Decision</small><b>Controller</b><span class="ca-action">PID</span></div><div data-ca-part="actuator"><small>Actuation</small><b>Pump</b><span class="ca-act">50%</span></div><div data-ca-part="plant"><small>Process</small><b>Tank</b><span class="ca-process">50.0%</span></div></div>
+  <div class="ca-loop"><div data-ca-part="sensor"><small>Measurement</small><b>Level sensor</b><span class="ca-sensor">50.0%</span></div><div data-ca-part="controller"><small>Decision</small><b>Controller</b><span class="ca-action">On–Off</span></div><div data-ca-part="actuator"><small>Actuation</small><b>Pump</b><span class="ca-act">30%</span></div><div data-ca-part="plant"><small>Process</small><b>Tank</b><span class="ca-process">50.0%</span></div></div>
 </div>
-<details class="wt-eng"><summary>Engineering notes and model assumptions</summary><p>The tank is represented by a simplified first-order level model. The pump command is limited to 0–100%, and the tank level is limited to 0–100%. On–Off control uses separate upper and lower thresholds (hysteresis). Integral action includes conditional integration to limit windup when the pump saturates. Derivative action is applied to the measured level, avoiding a derivative kick when the target changes.</p><p>This is an instructional model, not a detailed hydraulic design. Real systems require pump curves, tank geometry, valve characteristics, sensor dynamics and safety limits.</p></details>
+<h3>Which controller combinations are used in practice?</h3>
+<table><tr><th>Combination</th><th>Where it is commonly used</th><th>Why it is selected</th></tr><tr><td><b>PI</b></td><td>Flow, pressure, tank level, temperature and many process loops</td><td>Integral action removes persistent offset; derivative is often unnecessary or too noise-sensitive for slow, noisy process measurements.</td></tr><tr><td><b>PID</b></td><td>Motion/servo systems, speed control, some temperature and process loops</td><td>Derivative action can improve damping and transient response when the measurement is sufficiently clean and the derivative is filtered.</td></tr><tr><td><b>PD</b></td><td>Position/attitude control and systems where damping or anticipation is important</td><td>Improves transient behaviour, but normally needs a bias, another loop or integral action if constant disturbances must be rejected without offset.</td></tr><tr><td><b>P</b></td><td>Simple pressure, flow or level loops where a small offset is acceptable</td><td>Simple, robust and easy to tune; proportional-only control generally needs a nonzero error to produce the extra effort required to balance a changed load.</td></tr><tr><td><b>On–Off</b></td><td>Thermostats, sump pumps and simple level switches</td><td>Low cost and simple; hysteresis prevents rapid switching but causes cycling.</td></tr></table>
+<div class="box"><b>Important note about D-only control:</b> A derivative-only controller responds to how quickly the measured level changes, not to the size of a persistent level error. When the level stops changing, its derivative contribution returns to zero—even if the tank is still below the setpoint. It therefore cannot independently provide the steady pump flow needed to balance a constant water demand. In practice, derivative action is normally paired with P or PI action (PD or PID), and is usually filtered because differentiation amplifies measurement noise. The simulation deliberately shows D-only without a hidden steady-flow bias so this limitation is visible.</div>
+<details class="wt-eng"><summary>Engineering model, assumptions and controller implementation</summary><p>The simplified tank model is dh/dt = 0.08(u − d) − 0.018(h − 50), where h is level (%), u is pump command (%) and d is water demand (%). The pump is limited to 0–100%, and the tank level to 0–100%. The nominal feedforward bias is calculated for the nominal 30% demand and selected setpoint; changing demand acts as a disturbance rather than being silently cancelled by the bias. The D-only demonstration intentionally omits that bias.</p><p>On–Off control uses a ±2 percentage-point hysteresis band. Integral action uses conditional integration to reduce windup during actuator saturation. Derivative action is applied to the measured level (negative rate) to avoid derivative kick when the setpoint changes. Comparison curves use the same initial level, setpoint, demand and gains.</p><p>This is an instructional model, not a detailed hydraulic design. Real systems require pump curves, tank geometry, valve characteristics, sensor dynamics, actuator limits and safety interlocks.</p></details>
 <p class="cite">Course source: supplied <i>Control Systems 1.1</i> notes, pp. 5–6. Further reading: Nise (2020); Franklin, Powell &amp; Emami-Naeini (2021).</p>`,
 root=>{
   const cv=$(root,".ca-scene"),g=cv.getContext("2d"),gv=$(root,".ca-graph");
-  const modes=["On–Off","P","I","D","PID"],descs=[
-    "The pump is either fully ON or OFF. Hysteresis prevents rapid switching around one threshold.",
-    "Pump command changes in proportion to the present level error. A persistent offset may remain.",
-    "The controller accumulates error over time. It can remove steady-state offset, but excessive gain can cause overshoot.",
-    "The controller responds to the rate of change of measured level. It anticipates motion but cannot independently remove steady-state error.",
-    "P, I and D contributions are combined. Tuning balances speed, offset, overshoot and noise sensitivity."
+  const modes=["On–Off","P","I","D","PI","PD","PID"],descs=[
+    "The pump is either fully ON or OFF. A two-point hysteresis band prevents rapid switching; the water level cycles around the target.",
+    "Pump correction is proportional to present error. A constant-load change generally leaves a steady-state offset.",
+    "The controller accumulates error over time. It can remove steady-state offset, but excessive integral action can cause overshoot and oscillation.",
+    "D-only reacts to the rate of level change. It cannot supply steady pump flow when the level is stationary, so it cannot independently regulate a constant demand.",
+    "PI is widely used in process control. P gives immediate correction while I accumulates error to remove steady-state offset.",
+    "PD combines immediate correction with damping/anticipation. It improves transients but does not remove constant-load offset by itself.",
+    "PID combines present error, accumulated error and rate of change. With suitable tuning and filtering it can give fast, accurate, well-damped response."
   ];
-  const CCA=["#17836f","#b4521e","#7656b5","#d28a25","#2678b8"];
-  let mode=0,t=0,level=50,u=38,integral=0,prevLevel=50,demand=30,sp=70,disturb=0,disturbLeft=0,clock=0,compare=false,hist=[],on=false;
-  const $c=s=>$(root,s);
-  const val=(s)=>+$c(s).value;
-  const clampCA=(x,a,b)=>Math.max(a,Math.min(b,x));
-  function reset(){t=0;level=50;u=38;integral=0;prevLevel=50;disturb=0;disturbLeft=0;clock=0;hist=[[0,level]];on=false;compare=false;$c(".ca-compare").classList.remove("on");paint()}
+  const CCA=["#17836f","#b4521e","#7656b5","#d28a25","#2678b8","#b04d83","#287f67"];
+  let mode=0,t=0,level=50,u=30,integral=0,prevLevel=50,demand=30,sp=70,disturb=0,disturbLeft=0,clock=0,compare=false,hist=[],on=false,rafTime=0;
+  const $c=s=>$(root,s), val=s=>+$c(s).value, clampCA=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const nominalBias=()=>30+0.018*(sp-50)/0.08;
+  function reset(){t=0;level=50;u=mode===3?0:nominalBias();integral=0;prevLevel=50;disturb=0;disturbLeft=0;clock=0;hist=[[0,level]];on=false;compare=false;$c(".ca-compare").classList.remove("on");paint()}
   function gains(){return {kp:val(".ca-kp"),ki:val(".ca-ki"),kd:val(".ca-kd")}}
-  function command(m,e,rate,dt,state){
-    const {kp,ki,kd}=gains(),bias=(demand+0.018*(sp-50))/0.08;
-    if(m===0){if(state.on&&level>sp+2)state.on=false;else if(!state.on&&level<sp-2)state.on=true;return state.on?100:0}
-    const p=(m===1||m===4)?kp*e:0;
-    const i=(m===2||m===4)?state.I:0;
-    const d=(m===3||m===4)?-kd*rate:0;
-    const raw=bias+p+i+d;
-    if((m===2||m===4)&&((raw>=0&&raw<=100)||(e*raw<0)))state.I=clampCA(state.I+ki*e*dt,-60,60);
-    return clampCA(bias+p+((m===2||m===4)?state.I:0)+d,0,100);
+  function controller(m,L,prev,I,sw,dt,load){
+    const {kp,ki,kd}=gains(),e=sp-L,rate=(L-prev)/dt,bias=nominalBias(),P=[1,4,5,6].includes(m)?kp*e:0;
+    if(m===0){if(sw&&L>sp+2)sw=false;else if(!sw&&L<sp-2)sw=true;return {u:sw?100:0,I,sw,P:0,D:0}}
+    const hasI=[2,4,6].includes(m),hasD=[3,5,6].includes(m),hasP=[1,4,5,6].includes(m);
+    const D=hasD?-kd*rate:0;
+    const base=m===3?0:bias;
+    let raw=base+P+(hasI?I:0)+D,cmd=clampCA(raw,0,100),nextI=I;
+    if(hasI && ((raw>=0&&raw<=100)||(e>0&&raw<0)||(e<0&&raw>100))) nextI=clampCA(I+val(".ca-ki")*e*dt,-80,80);
+    raw=base+P+(hasI?nextI:0)+D;cmd=clampCA(raw,0,100);
+    return {u:cmd,I:nextI,sw,P,D};
   }
   function step(dt){
-    const e=sp-level,rate=(level-prevLevel)/dt,state={I:integral,on};
-    u=command(mode,e,rate,dt,state);integral=state.I;on=state.on;
+    const c=controller(mode,level,prevLevel,integral,on,dt,demand+disturb);u=c.u;integral=c.I;on=c.sw;
     const net=0.08*(u-demand-disturb)-0.018*(level-50);
     prevLevel=level;level=clampCA(level+net*dt,0,100);t+=dt;clock+=dt;
-    if(clock>=.15){hist.push([t,level]);clock=0;if(hist.length>500)hist.shift()}
+    if(clock>=.12){hist.push([t,level]);clock=0;if(hist.length>420)hist.shift()}
     if(disturbLeft>0){disturbLeft-=dt;if(disturbLeft<=0)disturb=0}
   }
   function simulate(m){
-    let L=50,I=0,prev=50,U=38,sw=false,tt=0;const xs=[0],ys=[L],localDemand=demand+disturb;
-    for(let j=0;j<500;j++){const dt=.05,e=sp-L,rate=(L-prev)/dt,bias=(localDemand+.018*(sp-50))/.08;let P=(m===1||m===4)?val(".ca-kp")*e:0,D=(m===3||m===4)?-val(".ca-kd")*rate:0;
-      if(m===0){if(sw&&L>sp+2)sw=false;else if(!sw&&L<sp-2)sw=true;U=sw?100:0}
-      else{let raw=bias+P+((m===2||m===4)?I:0)+D;U=clampCA(raw,0,100);if((m===2||m===4)&&((raw>=0&&raw<=100)||(e*raw<0)))I=clampCA(I+val(".ca-ki")*e*dt,-60,60);U=clampCA(bias+P+((m===2||m===4)?I:0)+D,0,100)}
-      prev=L;L=clampCA(L+(0.08*(U-localDemand)-.018*(L-50))*dt,0,100);tt+=dt;if(j%5===0){xs.push(tt);ys.push(L)}
-    }return {x:xs,y:ys};
+    let L=50,I=0,prev=50,sw=false,tt=0;const xs=[0],ys=[L],localD=demand+disturb;
+    for(let j=0;j<1000;j++){const dt=.05,c=controller(m,L,prev,I,sw,dt,localD);I=c.I;sw=c.sw;prev=L;L=clampCA(L+(0.08*(c.u-localD)-.018*(L-50))*dt,0,100);tt+=dt;if(j%10===0){xs.push(tt);ys.push(L)}}
+    return {x:xs,y:ys};
   }
   function scene(){
-    g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,640,420);
-    const sky=g.createLinearGradient(0,0,0,420);sky.addColorStop(0,"#66b9ed");sky.addColorStop(.68,"#d9eff5");sky.addColorStop(1,"#f6d7a5");g.fillStyle=sky;g.fillRect(0,0,640,420);
-    // sun and slow clouds
-    g.fillStyle="#ffd76a";g.beginPath();g.arc(548,62,25,0,7);g.fill();
-    for(let i=0;i<4;i++){const x=((i*178+t*(5+i*.7))%760)-80,y=45+(i%2)*45;g.fillStyle="#ffffffb8";g.beginPath();g.arc(x,y,18,0,7);g.arc(x+20,y-8,24,0,7);g.arc(x+45,y,18,0,7);g.fill()}
-    g.fillStyle="#8bc78a";g.beginPath();g.moveTo(0,305);g.quadraticCurveTo(170,270,320,305);g.quadraticCurveTo(480,265,640,300);g.lineTo(640,420);g.lineTo(0,420);g.fill();
-    g.fillStyle="#b88658";g.fillRect(0,365,640,55);
-    // distant home
-    g.fillStyle="#f5ead4";g.fillRect(470,255,112,95);g.fillStyle="#c96c39";g.beginPath();g.moveTo(455,258);g.lineTo(526,205);g.lineTo(597,258);g.fill();g.fillStyle="#8b5b3e";g.fillRect(515,295,25,55);g.fillStyle="#91cbe5";g.fillRect(482,272,20,22);g.fillRect(550,272,20,22);
-    // pipe and pump, orange accent for the command path
-    g.strokeStyle="#536d70";g.lineWidth=13;g.beginPath();g.moveTo(90,300);g.lineTo(90,245);g.lineTo(155,245);g.lineTo(155,215);g.stroke();
-    g.fillStyle="#b4521e";g.beginPath();g.arc(90,300,22,0,7);g.fill();g.fillStyle="#fff2e7";g.beginPath();g.arc(90,300,9,0,7);g.fill();
-    g.fillStyle="#fffdf5";g.beginPath();g.roundRect(50,325,80,34,9);g.fill();g.strokeStyle="#b4521e";g.lineWidth=3;g.stroke();g.fillStyle="#8a3e1c";g.font="bold 12px system-ui";g.textAlign="center";g.fillText("PUMP",90,347);
-    // tank body
-    g.fillStyle="#f8fbf8";g.beginPath();g.roundRect(190,112,218,222,16);g.fill();g.strokeStyle="#526d73";g.lineWidth=5;g.stroke();
-    const h=clampCA(level/100,0,1)*202,y=326-h;
-    g.save();g.beginPath();g.roundRect(195,117,208,212,12);g.clip();
-    const water=g.createLinearGradient(0,y,0,330);water.addColorStop(0,"#74d2ed");water.addColorStop(1,"#168bbd");g.fillStyle=water;g.fillRect(195,y,208,215);
-    g.strokeStyle="#c7f5ff";g.lineWidth=2;for(let i=0;i<5;i++){const x=((i*54+t*28)%250)+180;g.beginPath();g.ellipse(x,y+5+Math.sin(t*2+i)*3,18,3,0,0,7);g.stroke()}
-    g.restore();
-    // target marker
-    const sy=326-sp/100*202;g.strokeStyle="#27814f";g.lineWidth=3;g.setLineDash([8,6]);g.beginPath();g.moveTo(180,sy);g.lineTo(420,sy);g.stroke();g.setLineDash([]);
-    g.fillStyle="#27814f";g.font="bold 12px system-ui";g.textAlign="left";g.fillText("TARGET "+sp+"%",420,sy+4);
-    // flowing water, animated according to pump command
-    for(let i=0;i<Math.round(u/8);i++){const k=(t*70+i*19)%100;g.fillStyle="#d6f7ff";g.beginPath();g.arc(155+k*.3,220+(i%3)*7,2.5,0,7);g.fill()}
-    // orange command indicator and pump status
-    g.fillStyle="#fff4e9";g.beginPath();g.roundRect(24,26,178,48,12);g.fill();g.strokeStyle="#b4521e";g.lineWidth=2;g.stroke();
-    g.fillStyle="#8a3e1c";g.font="bold 13px system-ui";g.textAlign="left";g.fillText(modes[mode]+" CONTROL",38,45);g.font="12px system-ui";g.fillText("Pump command "+Math.round(u)+"%",38,63);
-    g.fillStyle="#b4521e";g.beginPath();g.roundRect(24,84,150,10,5);g.fill();g.fillStyle="#f2c5a6";g.fillRect(24,84,150,10);g.fillStyle="#b4521e";g.fillRect(24,84,150*u/100,10);
-    // demand outlet
-    g.strokeStyle="#536d70";g.lineWidth=9;g.beginPath();g.moveTo(408,290);g.lineTo(450,290);g.lineTo(450,320);g.stroke();
-    if(demand+disturb>0){for(let i=0;i<5;i++){const yy=(t*70+i*23)%50;g.fillStyle="#55b8dd";g.beginPath();g.arc(450,322+yy*.3,3,0,7);g.fill()}}
-    g.fillStyle="#fff";g.font="bold 13px system-ui";g.textAlign="center";g.fillText("WATER TANK",299,98);
-    g.fillStyle="#4a5e5f";g.font="12px system-ui";g.fillText("Demand "+Math.round(demand+disturb)+"%",450,350);
-    // green ground plants
-    for(let i=0;i<12;i++){const x=i*57+12;g.strokeStyle="#398a52";g.lineWidth=3;g.beginPath();g.moveTo(x,365);g.lineTo(x-5,350);g.moveTo(x,365);g.lineTo(x+6,348);g.stroke()}
+    const W=480,H=310;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,H);
+    const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#8bc9ed");sky.addColorStop(.72,"#e7f3ee");sky.addColorStop(1,"#f4d7a6");g.fillStyle=sky;g.fillRect(0,0,W,H);
+    g.fillStyle="#ffd76a";g.beginPath();g.arc(430,38,17,0,Math.PI*2);g.fill();
+    g.fillStyle="#9bc88b";g.fillRect(0,268,W,42);g.fillStyle="#b88658";g.fillRect(0,288,W,22);
+    // house and demand outlet
+    g.fillStyle="#f7ead4";g.fillRect(374,182,76,76);g.fillStyle="#c96c39";g.beginPath();g.moveTo(363,185);g.lineTo(412,148);g.lineTo(461,185);g.fill();g.fillStyle="#8b5b3e";g.fillRect(405,220,17,38);
+    // tank outline and water
+    const tx=174,ty=62,tw=156,th=196,innerX=179,innerY=67,innerW=146,innerH=186,waterH=innerH*level/100,waterY=innerY+innerH-waterH;
+    g.fillStyle="#ffffffc9";g.beginPath();g.roundRect(tx,ty,tw,th,11);g.fill();g.strokeStyle="#526d73";g.lineWidth=4;g.stroke();
+    g.save();g.beginPath();g.roundRect(innerX,innerY,innerW,innerH,7);g.clip();
+    const wg=g.createLinearGradient(0,waterY,0,innerY+innerH);wg.addColorStop(0,"#8de4f3");wg.addColorStop(1,"#1386bd");g.fillStyle=wg;g.fillRect(innerX,waterY,innerW,innerY+innerH-waterY);
+    g.strokeStyle="#d9fbff";g.lineWidth=1.3;g.beginPath();g.moveTo(innerX,waterY+Math.sin(t*2)*1.5);g.lineTo(innerX+innerW,waterY+Math.sin(t*2)*1.5);g.stroke();
+    for(let i=0;i<4;i++){const xx=innerX+((i*47+t*17)%innerW);g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(xx,waterY+7+Math.sin(t*2+i)*2,9,2,0,0,Math.PI*2);g.fill()}g.globalAlpha=1;g.restore();
+    // scale and setpoint band
+    g.strokeStyle="#526d73";g.lineWidth=1;g.fillStyle="#334e58";g.font="9px system-ui";g.textAlign="right";
+    for(let p=0;p<=100;p+=20){const yy=innerY+innerH-innerH*p/100;g.beginPath();g.moveTo(164,yy);g.lineTo(173,yy);g.stroke();g.fillText(p+"%",158,yy+3)}
+    const sy=innerY+innerH-innerH*sp/100,hi=innerY+innerH-innerH*Math.min(100,sp+2)/100,lo=innerY+innerH-innerH*Math.max(0,sp-2)/100;
+    g.fillStyle="#27814f20";g.fillRect(tx,hi,tw,lo-hi);g.strokeStyle="#27814f";g.lineWidth=2;g.setLineDash([5,4]);g.beginPath();g.moveTo(165,sy);g.lineTo(343,sy);g.stroke();g.setLineDash([]);
+    g.fillStyle="#1f7547";g.font="bold 10px system-ui";g.textAlign="left";g.fillText("SETPOINT "+sp+"%",344,sy+3);
+    // inlet pipe, pump and animated droplets scaled by command
+    g.strokeStyle="#536d70";g.lineWidth=10;g.beginPath();g.moveTo(34,230);g.lineTo(34,42);g.lineTo(174,42);g.lineTo(174,80);g.stroke();
+    g.fillStyle="#b4521e";g.beginPath();g.arc(34,230,18,0,Math.PI*2);g.fill();g.fillStyle="#fff2e7";g.beginPath();g.arc(34,230,7,0,Math.PI*2);g.fill();
+    g.fillStyle="#fff";g.beginPath();g.roundRect(8,253,53,24,6);g.fill();g.strokeStyle="#b4521e";g.lineWidth=2;g.stroke();g.fillStyle="#8a3e1c";g.font="bold 10px system-ui";g.textAlign="center";g.fillText("PUMP",34,269);
+    const n=Math.round(u/7);for(let i=0;i<n;i++){const phase=(t*54+i*13)%125;g.fillStyle="#e2fbff";g.beginPath();g.arc(90+phase*.58,42+Math.sin(i)*1.5,2.1,0,Math.PI*2);g.fill()}
+    // outlet flow reflects demand
+    g.strokeStyle="#536d70";g.lineWidth=8;g.beginPath();g.moveTo(330,234);g.lineTo(354,234);g.lineTo(354,251);g.lineTo(374,251);g.stroke();
+    for(let i=0;i<Math.round((demand+disturb)/8);i++){const yy=(t*45+i*12)%32;g.fillStyle="#49add6";g.beginPath();g.arc(354+yy*.25,255+yy*.25,2.3,0,Math.PI*2);g.fill()}
+    // compact labels
+    g.fillStyle="#fff8";g.beginPath();g.roundRect(8,8,144,26,7);g.fill();g.fillStyle="#743c1f";g.font="bold 11px system-ui";g.textAlign="left";g.fillText(modes[mode]+" CONTROL  ·  "+Math.round(u)+"% PUMP",15,25);
+    g.fillStyle="#344f59";g.font="10px system-ui";g.fillText("Inlet flow",66,222);g.fillText("Outlet demand "+Math.round(demand+disturb)+"%",348,272);
+    g.fillStyle="#fff";g.font="bold 12px system-ui";g.textAlign="center";g.fillText("WATER TANK",252,55);
+    if(level>=98){g.fillStyle="#b3261e";g.font="bold 11px system-ui";g.fillText("OVERFLOW RISK",252,93)}
   }
   function drawGraph(){
-    const series=[{x:hist.map(a=>a[0]),y:hist.map(a=>a[1]),c:CCA[mode],w:4},{x:[0,Math.max(10,t)],y:[sp,sp],c:"#27814f",w:2,dash:1}];
-    if(compare){series.splice(0,1);modes.forEach((_,m)=>{const r=simulate(m);series.push({x:r.x,y:r.y,c:CCA[m],w:3})});series.push({x:[0,25],y:[sp,sp],c:"#27814f",w:2,dash:1})}
-    plot(gv,series,{x:[0,25],y:[0,100],xl:"time (s)",title:compare?"Controller comparison · orange = P · green = target":"Tank level response · selected controller"});
+    const series=[{x:hist.map(a=>a[0]),y:hist.map(a=>a[1]),c:CCA[mode],w:3},{x:[0,Math.max(10,t)],y:[sp,sp],c:"#27814f",w:2,dash:1}];
+    if(compare){series.splice(0,1);modes.forEach((_,m)=>{const r=simulate(m);series.push({x:r.x,y:r.y,c:CCA[m],w:2.3})});series.push({x:[0,50],y:[sp,sp],c:"#27814f",w:2,dash:1})}
+    plot(gv,series,{x:[0,50],y:[0,100],xl:"time (s)",title:compare?"Same conditions · all seven control actions":"Live tank level · selected control action"});
   }
   function paint(){
     scene();drawGraph();
-    $c(".ca-level").textContent=level.toFixed(1)+"%";$c(".ca-target").textContent=sp+"%";$c(".ca-error").textContent=(sp-level>=0?"+":"")+((sp-level).toFixed(1))+"%";$c(".ca-command").textContent=Math.round(u)+"%";
+    $c(".ca-level").textContent=level.toFixed(1)+"%";$c(".ca-target").textContent=sp+"%";$c(".ca-error").textContent=(sp-level>=0?"+":"")+(sp-level).toFixed(1)+"%";$c(".ca-command").textContent=Math.round(u)+"%";
     $c(".ca-spval").textContent=sp+"%";$c(".ca-demval").textContent=Math.round(demand+disturb)+"%";$c(".ca-kpval").textContent=val(".ca-kp").toFixed(1);$c(".ca-kival").textContent=val(".ca-ki").toFixed(2);$c(".ca-kdval").textContent=val(".ca-kd").toFixed(2);
-    $c(".ca-sensor").textContent=level.toFixed(1)+"%";$c(".ca-action").textContent=modes[mode];$c(".ca-act").textContent=Math.round(u)+"%";$c(".ca-process").textContent=level.toFixed(1)+"%";
-    $c(".ca-say").textContent=descs[mode];
-    $c(".ca-output").innerHTML=`Controller: <b>${modes[mode]}</b> · Error: <b>${(sp-level).toFixed(1)}%</b> · Pump output: <b>${u.toFixed(1)}%</b>${disturb?" · <b>Demand disturbance active</b>":""}<br>${mode===0?"The pump output is discontinuous: it is either 0% or 100%.":mode===1?"P contribution is proportional to the instantaneous error.":mode===2?"Integral state: "+integral.toFixed(2)+" pump-%·s.":mode===3?"Derivative contribution uses the measured level rate.":"Combined P, I and D controller contributions are active."}`;
+    $c(".ca-sensor").textContent=level.toFixed(1)+"%";$c(".ca-action").textContent=modes[mode];$c(".ca-act").textContent=Math.round(u)+"%";$c(".ca-process").textContent=level.toFixed(1)+"%";$c(".ca-say").textContent=descs[mode];
+    const parts=controller(mode,level,prevLevel,integral,on,.05,demand+disturb);
+    const detail=mode===0?"Pump output switches between 0% and 100% at the lower/upper thresholds.":mode===3?"D contribution = "+parts.D.toFixed(1)+"%. At zero level-change rate, D contribution is zero; D-only cannot hold a constant level against continuing demand.":`P contribution: ${parts.P.toFixed(1)}% · I state: ${integral.toFixed(1)}% · D contribution: ${parts.D.toFixed(1)}%.`;
+    $c(".ca-output").innerHTML=`Controller: <b>${modes[mode]}</b> · Error: <b>${(sp-level).toFixed(1)}%</b> · Pump: <b>${u.toFixed(1)}%</b>${disturb?" · <b>Demand disturbance active</b>":""}<br>${detail}`;
     $$(root,".ca-loop div").forEach((el,i)=>el.classList.toggle("lit",i===Math.floor(t*1.8)%4));
   }
-  $$(root,".ca-modes button").forEach(b=>b.onclick=()=>{mode=+b.dataset.ca;reset();$$(root,".ca-modes button").forEach(x=>x.classList.toggle("on",x===b));paint()});
+  $$(root,".ca-modes button").forEach(b=>b.onclick=()=>{mode=+b.dataset.ca;$$(root,".ca-modes button").forEach(x=>x.classList.toggle("on",x===b));reset()});
   $c(".ca-sp").oninput=()=>{sp=val(".ca-sp");integral=0;paint()};
   $c(".ca-demand").oninput=()=>{demand=val(".ca-demand");paint()};
   [".ca-kp",".ca-ki",".ca-kd"].forEach(sel=>$c(sel).oninput=paint);
-  $c(".ca-disturb").onclick=()=>{disturb=18;disturbLeft=7;paint()};
+  $c(".ca-disturb").onclick=()=>{disturb=18;disturbLeft=8;paint()};
   $c(".ca-reset").onclick=reset;
   $c(".ca-compare").onclick=()=>{compare=!compare;$c(".ca-compare").classList.toggle("on",compare);drawGraph()};
   $c(".ca-sp").value=sp;$c(".ca-demand").value=demand;
