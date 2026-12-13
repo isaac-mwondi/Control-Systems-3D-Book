@@ -15,6 +15,11 @@ body{margin:0;background:var(--bg);color:var(--ui);font:14px/1.45 system-ui,sans
 .face{position:absolute;inset:0;background:var(--paper);color:var(--ink);border-radius:2px 10px 10px 2px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:inset 18px 0 24px -20px #0007,0 0 0 1px var(--line)}
 .back{transform:rotateY(180deg);border-radius:10px 2px 2px 10px;box-shadow:inset -18px 0 24px -20px #0007,0 0 0 1px var(--line)}
 .pg{height:100%;position:relative}
+/* Keep off-screen pages out of the rendering pipeline until they are near the reader. */
+@media(max-width:800px){
+  .face{box-shadow:inset 8px 0 12px -12px #0005,0 0 0 1px var(--line)}
+  .leaf{transition:transform .42s cubic-bezier(.4,.1,.2,1),opacity .42s,visibility .42s}
+}
 .in{height:100%;overflow-y:auto;padding:16px 16px 30px;overscroll-behavior:contain}
 .num{position:absolute;bottom:4px;right:12px;font-size:11px;color:#8a8373;background:var(--paper);padding:0 4px}
 .pg:has(.num) .in{height:calc(100% - 22px);padding-bottom:8px}
@@ -2174,11 +2179,193 @@ function enhanceDiagrams(root,flow){
   root.tick=dt=>{if(old)old(dt);items.forEach(it=>it.tracks.forEach(t=>{t.offset=(t.offset+dt*42)%t.length;
     t.dots.forEach((dot,j)=>{const q=t.path.getPointAtLength((t.offset+j*t.length/2)%t.length);dot.setAttribute("cx",q.x);dot.setAttribute("cy",q.y)})}))};
 }
+/* ---------- Approved curriculum reorganisation: Topics 21.2.01 and 21.2.02 ---------- */
+(()=>{
+  const tagOf=p=>(p.html.match(/<div class="tag">([^<]+)/)||[])[1]||"";
+  const titleOf=p=>(p.html.match(/<h2>(.*?)<\/h2>/s)||[])[1]||"";
+  const findTitle=(arr,phrase)=>arr.find(p=>titleOf(p).includes(phrase));
+  const topic1=PAGES.filter(p=>tagOf(p).startsWith("21.2.01"));
+  const topic2=PAGES.filter(p=>tagOf(p).startsWith("21.2.02"));
+  const others=PAGES.filter(p=>!tagOf(p).startsWith("21.2.01")&&!tagOf(p).startsWith("21.2.02"));
+
+  // Consolidate the second terminology page into the interactive control-loop page,
+  // retaining its complete table, equation, worked example and citation.
+  const loop=findTitle(topic1,"Meet the control loop");
+  const terms=findTitle(topic1,"Signals and variables in a control system");
+  if(loop&&terms){
+    const body=terms.html.replace(/^<div class="tag">[\s\S]*?<\/h2>/,"");
+    loop.html += `<h3>Signals and variables in a control system</h3>${body}`;
+    const k=topic1.indexOf(terms); if(k>=0) topic1.splice(k,1);
+  }
+
+  // Move the robotic-arm interactive application out of the foundations page
+  // and into the engineering-practice page, transferring its initializer too.
+  const foundations=findTitle(topic2,"Block diagrams: purpose, objectives and conventions");
+  const practice=findTitle(topic2,"Applications, advantages and limitations of block diagrams");
+  if(foundations&&practice){
+    const a=foundations.html.indexOf('<div class="arm-lab">');
+    const b=foundations.html.indexOf('</div></div>\n<h3>Objectives of block diagrams</h3>',a);
+    if(a>=0&&b>=0){
+      const end=b+'</div></div>'.length;
+      const arm=foundations.html.slice(a,end);
+      foundations.html=foundations.html.slice(0,a)+foundations.html.slice(end);
+      practice.html=practice.html.replace('<h3>Applications</h3>',`<h3>Interactive application — robotic-arm position control</h3>${arm}<h3>Applications</h3>`);
+      if(foundations.init){practice.init=foundations.init;foundations.init=null;}
+    }
+  }
+
+  const rank1=[
+    "Keep the water just right",
+    "Measurement, control and automation",
+    "Meet the control loop",
+    "Open loop vs closed loop: cool the room",
+    "Open-loop and closed-loop: advantages and disadvantages",
+    "Sort the system",
+    "How a controller responds to error",
+    "Natural, man-made and hybrid control systems",
+    "How an autopilot controls aircraft pitch"
+  ];
+  const rank2=[
+    "Block diagrams: purpose, objectives and conventions",
+    "Types of block diagrams",
+    "Three basic connections",
+    "Transfer-function representation and calculations",
+    "Block diagram reduction: rules and signal movement",
+    "Reduce a diagram, step by step",
+    "Feedback fights disturbance",
+    "Applications, advantages and limitations of block diagrams"
+  ];
+  const sortRank=(arr,rank)=>{
+    return arr.sort((a,b)=>{
+      const ta=titleOf(a),tb=titleOf(b);
+      const ia=rank.findIndex(x=>ta.includes(x)),ib=rank.findIndex(x=>tb.includes(x));
+      return (ia<0?999:ia)-(ib<0?999:ib);
+    });
+  };
+  sortRank(topic1,rank1); sortRank(topic2,rank2);
+
+  // Opening page: explain the two C&I pillars first, then introduce the control loop.
+  const core=findTitle(topic1,"Measurement, control and automation");
+  const loopPage=findTitle(topic1,"Meet the control loop");
+  const tank=findTitle(topic1,"Keep the water just right");
+  let preservedSignals=null;
+  if(core&&loopPage&&tank){
+    const signalsHeading='<h3>Signals and variables in a control system</h3>';
+    const signalsAt=loopPage.html.indexOf(signalsHeading);
+    if(signalsAt>=0){
+      const signalBody=loopPage.html.slice(signalsAt+signalsHeading.length);
+      preservedSignals={html:`<div class="tag">21.2.01 · Basic terminology</div><h2>Signals and variables in a control system</h2><p>These terms describe the physical process, desired operating condition and signals exchanged around a control loop.</p>${signalBody}`,init:null};
+      loopPage.html=loopPage.html.slice(0,signalsAt);
+    }
+    let loopBody=loopPage.html.replace(/^<div class="tag">[\s\S]*?<\/h2>/,"");
+    core.html=core.html.replace(
+      /<h2>.*?<\/h2>/,
+      '<h2>Introduction to Control Systems</h2>'
+    );
+
+    // Use one animated control-loop diagram only: remove the static duplicate.
+    core.html=core.html.replace(/<svg class="bd"[\s\S]*?<\/svg>/,"");
+
+    // Pull the objectives section out so it is the final content on this page.
+    let objectives="";
+    const objectiveMatch=core.html.match(/<h3>Objectives of C&amp;I<\/h3>[\s\S]*?(?=<p class="cite">|$)/);
+    if(objectiveMatch){
+      objectives=objectiveMatch[0];
+      core.html=core.html.replace(objectiveMatch[0],"");
+    }
+
+    // Retain the existing animated diagram and its explanatory text/Quick Check.
+    const svgMatch=loopBody.match(/<svg class="nosw bd"[\s\S]*?<\/svg>/);
+    let animatedDiagram="";
+    if(svgMatch){
+      animatedDiagram=svgMatch[0];
+      loopBody=loopBody.replace(svgMatch[0],"");
+    }
+    core.html += `<h3>Meet the control loop</h3>${loopBody.slice(0,loopBody.indexOf('<div class="out"')>=0?loopBody.indexOf('<div class="out"'):loopBody.length)}${animatedDiagram}${loopBody.slice(loopBody.indexOf('<div class="out"')>=0?loopBody.indexOf('<div class="out"'):loopBody.length)}${objectives}`;
+
+    if(loopPage.init){
+      const originalInit=loopPage.init;
+      core.init=root=>{
+        originalInit(root);
+        // Slow the existing signal dots to a more deliberate teaching pace.
+        if(root.tick){
+          const originalTick=root.tick;
+          root.tick=dt=>originalTick(dt*0.45);
+        }
+      };
+    }
+    const remove=new Set([loopPage,tank]);
+    for(let i=topic1.length-1;i>=0;i--) if(remove.has(topic1[i])) topic1.splice(i,1);
+    // The water-tank experience becomes the second teaching page.
+    topic1.unshift(tank);
+    // Restore the signal/variable material as a separate page after the tank introduction.
+    if(preservedSignals) topic1.splice(1,0,preservedSignals);
+    // Put the merged two-pillars/control-loopPage page first in Topic 1.
+    topic1.splice(topic1.indexOf(core),1);
+    topic1.unshift(core);
+  }
+
+  const summary1={html:`<div class="tag">21.2.01 · Review</div><h2>Topic review and assessment</h2>
+  <h3>Key ideas to retain</h3><ol>
+  <li>A control system regulates a process to achieve a desired output.</li>
+  <li>A closed-loop system measures its output and uses feedback to correct error; an open-loop system does not use output feedback.</li>
+  <li>Reference, error, controller, actuator, plant, sensor, feedback and disturbance are the core loop concepts.</li>
+  <li>Control systems can be classified by feedback, signal type, linearity, parameter variation, channels and operator.</li>
+  <li>On–Off, P, I, D, PI, PD and PID describe control actions; PI and PID are common practical combinations.</li></ol>
+  <h3>Check your understanding</h3>
+  ${Q("A controller compares the measured output with the desired value. Which signal is produced by this comparison?",["Disturbance","Error","Actuator output"],1,"Error is the difference between the reference and measured feedback.")}
+  ${Q("Which element converts the controller command into physical action?",["Sensor","Plant","Actuator"],2,"An actuator drives the physical process, for example by moving a valve or driving a motor.")}
+  ${Q("Which classification describes systems with multiple inputs and multiple outputs?",["MIMO","SISO","Open loop"],0,"MIMO means multiple-input multiple-output.")}
+  ${Q("Why is D-only action not normally used to regulate a tank level by itself?",["It cannot measure level","Its output becomes zero at constant level","It always causes overflow"],1,"At a stationary level, the derivative of level is zero, so D-only cannot supply the steady pump command needed to balance demand.")}
+  <p class="box"><b>Revision task:</b> Draw a closed-loop tank-level control system, label every signal and component, and explain how it responds when household demand suddenly increases.</p>`,init:null};
+
+  const summary2={html:`<div class="tag">21.2.02 · Review</div><h2>Topic review and assessment</h2>
+  <h3>Key ideas to retain</h3><ol>
+  <li>A block represents a component or subsystem by its input-output relationship.</li>
+  <li>Signal-flow lines show direction; summing points add or subtract signals; take-off points copy a signal.</li>
+  <li>Series blocks multiply, parallel paths add algebraically, and feedback paths use the appropriate closed-loop formula.</li>
+  <li>For nested loops, reduce the innermost loop first. For overlapping loops, move summing or take-off points correctly before reducing.</li>
+  <li>Equivalent reductions must preserve the input-output relationship of the original diagram.</li></ol>
+  <h3>Check your understanding</h3>
+  ${Q("Two blocks G₁ and G₂ are connected in series. Their equivalent transfer function is…",["G₁ + G₂","G₁G₂","G₁/G₂"],1,"The output of the first block is the input of the second, so their transfer functions multiply.")}
+  ${Q("For a standard negative-feedback system, the closed-loop transfer function is…",["G/(1 − GH)","G/(1 + GH)","1/(G + H)"],1,"Negative feedback produces the denominator 1 + GH.")}
+  ${Q("What does a take-off point do?",["Divides a signal","Copies a signal into branches","Adds two signals"],1,"Every branch from a take-off point carries the same signal value.")}
+  ${Q("Which loop should normally be reduced first in a nested-loop diagram?",["Outermost loop","Innermost loop","Any loop"],1,"Reducing the innermost loop first preserves the remaining outer-loop structure.")}
+  <p class="box"><b>Revision task:</b> Reduce a two-loop block diagram, show each intermediate equivalent diagram, and verify the final transfer function by substituting numerical gains.</p>`,init:null};
+
+  // Preserve the cover and contents, then place the two reorganised topics before all later topics.
+  const cover=others.shift(),contents=others.shift();
+  const later=others;
+  PAGES.splice(0,PAGES.length,cover,contents,...topic1,summary1,...topic2,summary2,...later);
+
+  // Recalculate section navigation from the reordered page tags.
+  SECTIONS.forEach(s=>{
+    if(s[0]==="Cover"){s[1]=0;return;}
+    if(s[0]==="Contents"){s[1]=1;return;}
+    const m=s[0].match(/21\.2\.\d+/);
+    if(m){
+      const i=PAGES.findIndex(p=>tagOf(p).startsWith(m[0]));
+      if(i>=0)s[1]=i;
+    }
+  });
+})();
+
 const els=PAGES.map((p,i)=>{const d=document.createElement("div");d.className="pg";d.innerHTML=`<div class="in">${p.html}</div>${i?`<span class="num">${i}</span>`:""}${i!==0&&i%2===0?`<span class="wm">Eng. Isaac Mwondi</span>`:""}`;return d});
-PAGES.forEach((p,i)=>{
-  if(p.init){try{p.init(els[i])}catch(e){console.error("page "+i,e)}}
-  
-});
+// Heavy page setup is deferred until a page is first brought into view.
+const initializedPages=new Set(),enhancedPages=new Set();
+function preparePage(i){
+  if(i<0||i>=PAGES.length)return;
+  const p=PAGES[i],root=els[i];
+  if(!initializedPages.has(i)){
+    initializedPages.add(i);
+    if(p.init){try{p.init(root)}catch(e){console.error("page "+i,e)}}
+  }
+  if(!enhancedPages.has(i)){
+    enhancedPages.add(i);
+    try{enhanceDiagrams(root,p.html.includes("21.2.02 ·"))}
+    catch(e){console.error("diagram enhancement on page "+i,e)}
+  }
+}
 SECTIONS.forEach(([n,i])=>jump.add(new Option(n,i)));
 jump.onchange=()=>go(+jump.value);
 function build(){
@@ -2202,14 +2389,24 @@ function show(){
     const done=i<k;
     l.style.transform=`translateZ(${done?i*.5:(n-i)*.5}px) rotateY(${done?-180:0}deg)`;
     l.style.zIndex=done?i:n-i;
-    l.style.visibility=(wide?(i>=k-2&&i<=k+1):(i===k||i===k+1))?"visible":"hidden";
-    l.style.opacity=(!wide&&done)?0:1;
+    // Keep the leaf being turned visible for the full CSS transition.
+    // Hiding it immediately on narrow screens suppresses the 3D page-flip.
+    l.style.visibility=(wide?(i>=k-2&&i<=k+1):(i>=k-1&&i<=k+1))?"visible":"hidden";
+    l.style.opacity=1;
     l.inert=wide?!(i===k||i===k-1):i!==k;
   });
   book.style.transform=`rotateX(3deg) translateX(${wide&&k===0?"-25%":wide&&k===n&&N%2===0?"25%":"0"})`;
   prev.disabled=cur===0;next.disabled=wide?cur>=N-1:cur===N-1;
-  const last=Math.max(...visiblePages());
+  const active=visiblePages();
+  // Render and initialize only the pages the reader can currently see.
+  active.forEach(preparePage);
+  leaves.forEach((l,i)=>{
+    const isVisible=wide?(i>=k-2&&i<=k+1):(i>=k-1&&i<=k+1);
+    l.style.contentVisibility=isVisible?"visible":"hidden";
+  });
+  const last=Math.max(...active);
   jump.value=SECTIONS.filter(s=>s[1]<=last).pop()[1];
+  startVisibleAnimation();
 }
 function go(p){cur=clamp(p,0,N-1);if(wide&&cur&&cur%2===0)cur--;visiblePages().forEach(i=>{$(els[i],".in").scrollTop=0});show()}
 const step=d=>go(wide?(d>0?(cur?cur+2:1):cur-2):cur+d);
@@ -2226,15 +2423,29 @@ book.addEventListener("click",e=>{
 });
 addEventListener("resize",()=>{if((innerWidth>800)!==wide){build();go(cur)}else size()});
 build();
-// Diagrams are measured once the pages are in the document.
-PAGES.forEach((p,i)=>enhanceDiagrams(els[i],p.html.includes("21.2.02 ·")));
-// Animate only the pages on screen.
-let prevT=performance.now();
-requestAnimationFrame(function frame(t){
-  const dt=Math.min(.05,(t-prevT)/1000);prevT=t;
-  visiblePages().forEach(i=>els[i].tick&&els[i].tick(dt));
-  requestAnimationFrame(frame);
-});
+
+
+
+// Animation runs only while a visible page actually needs it.
+let animationFrame=0,prevT=0;
+function startVisibleAnimation(){
+  const needsFrame=visiblePages().some(i=>typeof els[i].tick==="function");
+  if(!needsFrame||animationFrame)return;
+  prevT=performance.now();
+  const frame=t=>{
+    animationFrame=0;
+    const dt=Math.min(.05,(t-prevT)/1000);prevT=t;
+    let stillActive=false;
+    visiblePages().forEach(i=>{
+      if(typeof els[i].tick==="function"){
+        els[i].tick(dt);
+        stillActive=true;
+      }
+    });
+    if(stillActive)animationFrame=requestAnimationFrame(frame);
+  };
+  animationFrame=requestAnimationFrame(frame);
+}
 
 </script>
 </body></html>
