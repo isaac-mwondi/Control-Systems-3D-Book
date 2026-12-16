@@ -2459,7 +2459,7 @@ function enhanceDiagrams(root,flow){
   });
 })();
 
-const els=PAGES.map((p,i)=>{const d=document.createElement("div");d.className="pg";d.innerHTML=`<div class="in">${p.html}</div>${i?`<span class="num">${i}</span>`:""}${i!==0&&i%2===0?`<span class="wm">Eng. Isaac Mwondi</span>`:""}`;return d});
+const els=PAGES.map((p,i)=>{const d=document.createElement("div");d.className="pg";d.innerHTML=`<div class="in">${p.html}</div>${i?`<span class="num">${i}</span>`:""}${i!==0&&i%2===0?`<span class="wm">Isaac Mwondi Venant</span>`:""}`;return d});
 // Heavy page setup is deferred until a page is first brought into view.
 const initializedPages=new Set(),enhancedPages=new Set();
 function preparePage(i){
